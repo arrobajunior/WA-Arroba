@@ -21,7 +21,7 @@ const fail=(status,code)=>Object.assign(new Error(code),{status,code});
 // No backend selection, schema creation, bootstrap admin, or automatic deployment here.
 export async function createPostgresApp({publicUrl,storeOptions={},restoreConnections=true,perOwnerLimit=50,publicDir=root,
   openStore=openPostgresStore,acquireOwnership=acquirePostgresTransportOwnership,transportFactory=createPostgresTransport,
-  alertFactory=createPostgresConnectionAlerts,guardOptions={},transportOptions={},alertOptions={},mediaRelay=createMediaRelay(),mediaStorage=null}={}){
+  alertFactory=createPostgresConnectionAlerts,guardOptions={},watchdogToken,transportOptions={},alertOptions={},mediaRelay=createMediaRelay(),mediaStorage=null}={}){
   let origin;
   try{const u=new URL(publicUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error();origin=u.origin;}catch{mediaRelay.close();throw Error('INVALID_PUBLIC_ORIGIN');}
   let store,ownership,transport,alerts,guard,unsubscribe,stopPromise,pausePromise,phase='starting',inflight=0;
@@ -51,7 +51,7 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
     if(guardOptions.enabled){guard=createConnectionGuard({...guardOptions,db:store.db,ownership,transport,publicUrl:origin});await guard.refreshPolicy();}
     unsubscribe=ownership.onLost(()=>{phase='failed';void guard?.close().catch(()=>{});void alerts.close().catch(()=>{});void transport.close().catch(()=>{});void pause().catch(()=>{});});
     await transport.recoverInterrupted();await alerts.recoverInterrupted();
-    const control=await createPostgresControlApi({store,origin,transport,alerts,guard,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
+    const control=await createPostgresControlApi({store,origin,transport,alerts,guard,watchdogToken,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
     const compatibility=createPostgresCompatibilityApi({store,transport,relay:mediaRelay,baseUrl:origin,legacy,activity});
     if(restoreConnections)await transport.restore();
     await alerts.start(transport.state);await ownership.assert(store.db);

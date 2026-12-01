@@ -1,3 +1,4 @@
+import {timingSafeEqual} from 'node:crypto';
 import {sessionToken,publicUser} from '../auth.mjs';
 import {createPostgresAccounts} from './accounts.mjs';
 import {createPostgresInstances} from './instances.mjs';
@@ -13,7 +14,7 @@ import {createSerialTasks} from './serial-tasks.mjs';
 
 // Preparatory router: not imported by server.mjs and never restores sessions on construction.
 // Explicit connection commands require an injected transport. false means another module owns the route.
-export async function createPostgresControlApi({store,origin,transport,state=transport?.state,alerts,guard,relay,legacy=()=>null,now=Date.now,perOwnerLimit=50,onUserEnabled=async()=>{}}={}){
+export async function createPostgresControlApi({store,origin,transport,state=transport?.state,alerts,guard,watchdogToken,relay,legacy=()=>null,now=Date.now,perOwnerLimit=50,onUserEnabled=async()=>{}}={}){
   let base;try{base=new URL(origin);}catch{throw new Error('INVALID_PUBLIC_ORIGIN');}
   if(!['http:','https:'].includes(base.protocol)||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw new Error('INVALID_PUBLIC_ORIGIN');
   const {db}=store,activity=createPostgresInstanceActivity(db,{now}),history=createPostgresIncidentHistory(db,{now}),branding=createPostgresBranding(db);
@@ -22,7 +23,7 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
   const cookie=(token,maxAge)=>`wa_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${base.protocol==='https:'?'; Secure':''}`;
   return async function handle(req,res){
     const path=(req.url||'/').split('?')[0],userMatch=path.match(/^\/api\/users\/([a-f0-9]{24})$/),instanceMatch=path.match(/^\/api\/instances\/([a-f0-9]{8})(?:\/(token|activity|credential-access|messages|qr|connect|disconnect|lifecycle))?$/),incidentMatch=path.match(/^\/api\/general-admin\/incidents\/(\d+)$/),assetMatch=path.match(/^\/brand-assets\/(positive|negative|favicon)\.png$/);
-    const known=['/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard'].includes(path)||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
+    const known=['/api/watchdog/settings','/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard'].includes(path)||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
     if(!known)return false;
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
     try{
@@ -33,6 +34,11 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
       if(path==='/api/branding'&&method==='GET'){json(res,200,{branding:await branding.read()});return true;}
       if(assetMatch&&method==='GET'){
         const data=await branding.asset(assetMatch[1]);if(!data)throw fail(404,'not_found','Imagem não encontrada.');res.writeHead(200,{'Content-Type':'image/png'});res.end(data);return true;
+      }
+      if(path==='/api/watchdog/settings'){
+        const supplied=typeof req.headers.authorization==='string'?req.headers.authorization.replace(/^Bearer /,''):'';
+        if(method!=='GET'||!watchdogToken||!supplied||Buffer.byteLength(supplied)!==Buffer.byteLength(watchdogToken)||!timingSafeEqual(Buffer.from(supplied),Buffer.from(watchdogToken)))throw fail(401,'unauthorized','Acesso não autorizado.');
+        const settings=await db.get('SELECT alert_email FROM general_settings WHERE id=1');json(res,200,{alert_email:settings?.alert_email||''});return true;
       }
       const token=sessionToken(req);
       if(path==='/api/auth/login'&&method==='POST'){

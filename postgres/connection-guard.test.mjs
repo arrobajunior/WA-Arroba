@@ -56,3 +56,16 @@ test('verified version cache is atomic, private, baseline-scoped and rejects sym
 test('guard waits for ordinary reconnection attempts before spending its single recovery attempt',async t=>{
  const f=await fixture(t);for(const id of f.ids)f.states.set(id,{status:'retrying'});await f.guard.tick();assert.equal(f.fetches(),0);assert.equal(f.calls.length,0);for(const id of f.ids)f.states.set(id,{status:'disconnected'});await f.guard.tick();assert.equal(f.calls.length,3);assert.equal(f.fetches(),1);
 });
+
+
+test('staggered mixed outage recovers only a sufficient confirmed 405 cohort, leaving unknown errors untouched',async t=>{
+ const f=await fixture(t),extra='dddd4444';await f.db.run("INSERT INTO instances(id,name,phone,token,owner_id,created_at,updated_at,first_connected_at) VALUES($1,'Synthetic extra','', $2,$3,$4,$4,$4)",[extra,f.store.encrypt('synthetic-extra'),f.user.id,new Date(f.clock-1000).toISOString()]);f.states.set(extra,{status:'retrying'});
+ const row=await f.db.get("INSERT INTO connection_incidents(instance_id,opened_at,reason,source) VALUES($1,$2,'synthetic','whatsapp') RETURNING id",[extra,new Date(f.clock-1000).toISOString()]);await f.db.run("INSERT INTO connection_incident_events(incident_id,created_at,kind,details) VALUES($1,$2,'connection_update',$3)",[row.id,new Date(f.clock).toISOString(),JSON.stringify({status:'retrying',source:'whatsapp'})]);
+ await f.guard.tick();assert.equal(f.calls.length,3);assert.ok(f.calls.every(c=>c.id!==extra));assert.equal(f.states.get(extra).status,'retrying');
+});
+
+
+test('after canary validation, the same 405 outage includes an earlier exhausted session outside the detection window',async t=>{
+ const f=await fixture(t),extra='dddd5555';await f.db.run("INSERT INTO instances(id,name,phone,token,owner_id,created_at,updated_at,first_connected_at) VALUES($1,'Synthetic earlier','',$2,$3,$4,$4,$4)",[extra,f.store.encrypt('synthetic-extra'),f.user.id,new Date(f.clock-300000).toISOString()]);f.states.set(extra,{status:'disconnected'});
+ const row=await f.db.get("INSERT INTO connection_incidents(instance_id,opened_at,reason,source) VALUES($1,$2,'synthetic','whatsapp') RETURNING id",[extra,new Date(f.clock-300000).toISOString()]);await f.db.run("INSERT INTO connection_incident_events(incident_id,created_at,kind,details) VALUES($1,$2,'connection_update',$3)",[row.id,new Date(f.clock-180000).toISOString(),JSON.stringify({status:'disconnected',source:'whatsapp',code:405})]);await f.guard.tick();assert.equal(f.calls.length,4);assert.ok(f.calls.some(c=>c.id===extra));
+});

@@ -16,7 +16,7 @@ import {createPostgresInstances} from './instances.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 
-async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false}={}){
+async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false,watchdogToken}={}){
   const engine=new PGlite(),schema='wa_rehearsal_control';let clock=Date.parse('2026-11-19T18:00:00Z'),gate=Promise.resolve();
   await engine.exec('CREATE SCHEMA '+schema+';SET search_path TO '+schema+',pg_catalog');
   await engine.exec(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -32,7 +32,7 @@ async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGua
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port,origin=secure?base.replace('http:','https:'):base;
   if(withAlerts)alerts=createPostgresConnectionAlerts(store,{now:()=>clock,mailReady:()=>true,sendEmail:async value=>{sent.push(value);return {messageId:'synthetic-test'};}});
-  handler=await createPostgresControlApi({store,origin,alerts,guard,perOwnerLimit,now:()=>clock});
+  handler=await createPostgresControlApi({store,origin,alerts,guard,watchdogToken,perOwnerLimit,now:()=>clock});
   async function request(route,{method='GET',cookie,body,headers={}}={}){
     // fetch normalizes Host in this runtime; use the HTTP client to exercise a forged raw header.
     if(headers.Host)return new Promise((resolve,reject)=>{
@@ -163,4 +163,12 @@ test('guard status and pause are admin-only, CSRF-protected and do not expose cr
  assert.equal((await app.request('/api/general-admin/guard',{method:'POST',cookie:root,body:{paused:'yes'}})).status,400);
  assert.equal((await app.request('/api/general-admin/guard',{method:'POST',cookie:root,body:{paused:true,extra:'bad'}})).status,400);
  assert.equal((await app.request('/api/general-admin/guard',{method:'POST',cookie:root,body:{paused:true}})).status,200);assert.deepEqual(app.policies,[{value:true,actorId:app.root.id}]);
+});
+
+
+test('external monitor credential is read-only and reveals only the configured alert recipient',async t=>{
+ const secret='d'.repeat(64),app=await fixture(t,{watchdogToken:secret}),root=await app.login();await app.db.run("UPDATE general_settings SET alert_email='alerts@example.test' WHERE id=1");
+ assert.equal((await app.request('/api/watchdog/settings')).status,401);assert.equal((await app.request('/api/watchdog/settings',{cookie:root})).status,401);assert.equal((await app.request('/api/watchdog/settings',{headers:{Authorization:'Bearer '+secret.slice(1)}})).status,401);
+ const r=await app.request('/api/watchdog/settings',{headers:{Authorization:'Bearer '+secret}});assert.equal(r.status,200);assert.deepEqual(r.body,{alert_email:'alerts@example.test'});
+ assert.equal((await app.request('/api/users',{headers:{Authorization:'Bearer '+secret}})).status,401);assert.equal((await app.request('/api/watchdog/settings',{method:'POST',body:{},headers:{Authorization:'Bearer '+secret}})).status,401);
 });

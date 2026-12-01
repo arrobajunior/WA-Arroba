@@ -91,7 +91,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     await assertActive(id);const previous=entries.get(id);
     if(previous&&((!attempt&&['initialize','qr','authenticated','retrying','disconnecting'].includes(previous.status))||(attempt&&previous.sawOpen)))return state(id);
     await teardown(previous);await queue.recoverInterrupted(id);
-    const e={id,quarantined:Boolean(recoveryVersion)||(attempt>0&&previous?.quarantined===true),waVersion:recoveryVersion||(attempt>0?previous?.waVersion:null)||protocolVersion,status:'initialize',qr:null,error:null,socket:null,timer:null,auditContext,invalid:false,stopping:false,sawOpen:false,contacts:new Map(),chats:new Map(),messages:new Map(),webhooked:new Map(),invalidContacts:new Map(),recipientAddresses:new Map(),hooks:new Set(),control:createSerialTasks(),messagesQueue:createSerialTasks()};entries.set(id,e);
+    const e={id,quarantined:Boolean(recoveryVersion)||(attempt>0&&previous?.quarantined===true),waVersion:recoveryVersion||(attempt>0&&previous?.quarantined?previous.waVersion:null)||protocolVersion,status:'initialize',qr:null,error:null,socket:null,timer:null,auditContext,invalid:false,stopping:false,sawOpen:false,contacts:new Map(),chats:new Map(),messages:new Map(),webhooked:new Map(),invalidContacts:new Map(),recipientAddresses:new Map(),hooks:new Set(),control:createSerialTasks(),messagesQueue:createSerialTasks()};entries.set(id,e);
     const isValid=()=>valid(e);
     try{
       const credentials=await createPostgresAuthState(store,id,{valid:isValid});e.auth=credentials;e.credentials=credentials.state;
