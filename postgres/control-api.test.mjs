@@ -16,7 +16,7 @@ import {createPostgresInstances} from './instances.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 
-async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false}={}){
+async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false}={}){
   const engine=new PGlite(),schema='wa_rehearsal_control';let clock=Date.parse('2026-11-19T18:00:00Z'),gate=Promise.resolve();
   await engine.exec('CREATE SCHEMA '+schema+';SET search_path TO '+schema+',pg_catalog');
   await engine.exec(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -27,12 +27,12 @@ async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false}={}){
   const root={id:'a'.repeat(24),email:'root@example.test',password:'root-password-long'};
   await engine.query('INSERT INTO users(id,name,email,password_hash,role,created_at,is_master) VALUES($1,$2,$3,$4,$5,$6,1)',[root.id,'Master',root.email,await passwordHash(root.password),'admin',new Date(clock).toISOString()]);
   await engine.exec("INSERT INTO branding VALUES(1,'WhatsApp API');INSERT INTO general_settings(id) VALUES(1)");
-  let handler,alerts;const sent=[];const server=http.createServer(async(req,res)=>{try{if(!await handler(req,res)){res.writeHead(404);res.end();}}catch{res.writeHead(500);res.end();}});
+  let handler,alerts;const policies=[],guard=withGuard?{status:()=>({enabled:true,auto_recover:true,state:'watching'}),setPaused:async(value,actor)=>policies.push({value,actorId:actor.id})}:null;const sent=[];const server=http.createServer(async(req,res)=>{try{if(!await handler(req,res)){res.writeHead(404);res.end();}}catch{res.writeHead(500);res.end();}});
   t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));await alerts?.close();await db.close();await engine.close();});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port,origin=secure?base.replace('http:','https:'):base;
   if(withAlerts)alerts=createPostgresConnectionAlerts(store,{now:()=>clock,mailReady:()=>true,sendEmail:async value=>{sent.push(value);return {messageId:'synthetic-test'};}});
-  handler=await createPostgresControlApi({store,origin,alerts,perOwnerLimit,now:()=>clock});
+  handler=await createPostgresControlApi({store,origin,alerts,guard,perOwnerLimit,now:()=>clock});
   async function request(route,{method='GET',cookie,body,headers={}}={}){
     // fetch normalizes Host in this runtime; use the HTTP client to exercise a forged raw header.
     if(headers.Host)return new Promise((resolve,reject)=>{
@@ -45,7 +45,7 @@ async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false}={}){
   async function account(cookie,name,role='user'){
     const credentials={email:name+'@example.test',password:name+'-long-password'},r=await request('/api/users',{method:'POST',cookie,body:{name,...credentials,role}});assert.equal(r.status,201);return {...credentials,id:r.body.user.id,cookie:await login(credentials)};
   }
-  return {db,engine,store,root,request,login,account,queries,alerts,sent,now:()=>clock,advance:ms=>clock+=ms};
+  return {db,engine,store,root,request,login,account,queries,alerts,sent,policies,now:()=>clock,advance:ms=>clock+=ms};
 }
 test('HTTP login keeps hashed sessions, enforces CSRF/host, limits expiry and reveals no password hashes',async t=>{
   const app=await fixture(t,{secure:true});
@@ -151,4 +151,16 @@ test('general-admin HTTP shares alert email across admins, protects USER and rec
   assert.equal((await app.request('/api/general-admin/test-email',{method:'POST',cookie:root,body:{}})).status,429);
   const events=(await app.request('/api/general-admin/activity',{cookie:root})).body.events;assert.ok(events.some(e=>e.actor_id===admin.id&&e.action==='alert_email_test'&&e.outcome==='success'));
   assert.equal((await app.request('/api/general-admin',{method:'PATCH',cookie:root,body:{alert_email:'bad@example.test\r\nBcc: other@example.test'}})).status,400);
+});
+
+
+test('guard status and pause are admin-only, CSRF-protected and do not expose credentials',async t=>{
+ const app=await fixture(t,{withGuard:true}),root=await app.login(),user=await app.account(root,'guarduser');
+ assert.equal((await app.request('/api/general-admin/guard')).status,401);assert.equal((await app.request('/api/general-admin/guard',{cookie:user.cookie})).status,403);
+ const result=await app.request('/api/general-admin/guard',{cookie:root});assert.equal(result.status,200);assert.equal(result.body.guard.enabled,true);assert.deepEqual(result.body.events,[]);
+ assert.equal((await app.request('/api/general-admin/guard',{method:'POST',cookie:root,body:{paused:true},headers:{Origin:'https://attacker.example'}})).status,403);
+ assert.equal((await app.request('/api/general-admin/guard',{method:'POST',cookie:user.cookie,body:{paused:true}})).status,403);
+ assert.equal((await app.request('/api/general-admin/guard',{method:'POST',cookie:root,body:{paused:'yes'}})).status,400);
+ assert.equal((await app.request('/api/general-admin/guard',{method:'POST',cookie:root,body:{paused:true,extra:'bad'}})).status,400);
+ assert.equal((await app.request('/api/general-admin/guard',{method:'POST',cookie:root,body:{paused:true}})).status,200);assert.deepEqual(app.policies,[{value:true,actorId:app.root.id}]);
 });

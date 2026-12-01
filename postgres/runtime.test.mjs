@@ -81,3 +81,9 @@ test('WA protocol override is explicit and validated before constructing the app
  const runtime=await runPostgresRuntime({env:{...env,WA_WEB_VERSION:'2.3000.1056670190'},processObject:proc,log,createApp:async options=>{received=options.transportOptions;return f.server;}});
  assert.deepEqual(received,{waVersion:[2,3000,1056670190]});assert.ok(log.messages.some(m=>m.includes('2.3000.1056670190')));await runtime.stop();
 });
+
+
+test('guard flags require explicit activation, data directory and pinned baseline for automatic changes',async()=>{
+ const value=await postgresRuntimeConfig({...env,WA_GUARD_ENABLED:'true',WA_GUARD_AUTO_RECOVER:'true',WA_WEB_VERSION:'2.3000.1056670190'});assert.equal(value.options.guardOptions.enabled,true);assert.equal(value.options.guardOptions.autoRecover,true);assert.deepEqual(value.options.guardOptions.baselineVersion,[2,3000,1056670190]);
+ for(const change of [{WA_GUARD_ENABLED:'yes'},{WA_GUARD_AUTO_RECOVER:'true'},{WA_GUARD_ENABLED:'true',WA_GUARD_AUTO_RECOVER:'true'}])await assert.rejects(postgresRuntimeConfig({...env,...change}));
+});

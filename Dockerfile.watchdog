@@ -1,0 +1,11 @@
+FROM node:24.21.0-bookworm-slim
+WORKDIR /app
+COPY watchdog/package.json watchdog/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+COPY guard-email.mjs alert-email.mjs ./
+COPY watchdog/health.mjs ./watchdog/health.mjs
+ENV PORT=3210 WATCHDOG_DATA_DIR=/watchdog-data
+RUN mkdir /watchdog-data && chown node:node /watchdog-data
+USER node
+EXPOSE 3210
+CMD ["node","watchdog/health.mjs"]

@@ -175,3 +175,14 @@ test('explicit WA version survives reconnect without replacing stored credential
  assert.notEqual(next,first);assert.deepEqual(next.config.version,[2,3000,1056670190]);assert.equal(next.config.auth.creds.marker,'synthetic-preserved-auth');assert.equal(first.logoutCalls,0);next.ev.emit('connection.update',{connection:'open'});await f.transport.idle();assert.equal(f.transport.state(id).status,'authenticated');
  for(const invalid of [[2,3000,0],[2,3000,NaN],[2,3000,2**32],[],[3,3000,1056670190],'latest'])assert.throws(()=>f.create({waVersion:invalid}),/INVALID_WHATSAPP_VERSION/);
 });
+
+
+test('guard candidate is scoped, keeps the queue held until release and never reconnects a healthy session',async t=>{
+ const f=await fixture(t),original=await f.open(),current=f.transport.protocolVersion(),candidate=[2,3000,current[2]+1];
+ await assert.rejects(f.transport.recoverProtocol(f.ids[0],candidate),/desconectada/);
+ await f.message('guard-held',{instance_id:f.ids[1]});await f.transport.recoverProtocol(f.ids[1],candidate);const canary=f.sockets.at(-1);canary.ev.emit('connection.update',{connection:'open'});await f.transport.idle();assert.deepEqual(original.config.version,current);assert.deepEqual(canary.config.version,candidate);assert.equal(canary.sends.length,0);
+ await f.transport.releaseRecovery(f.ids[1]);await f.transport.idle();assert.equal(canary.sends.length,1);f.transport.setProtocolVersion(candidate);await f.transport.connect(f.ids[2]);assert.deepEqual(f.sockets.at(-1).config.version,candidate);
+});
+test('cancelling a guard candidate preserves keys and never logs out or deletes queued messages',async t=>{
+ const f=await fixture(t),candidate=[2,3000,1056670191],id=f.ids[0];await f.message('guard-cancelled');await f.transport.recoverProtocol(id,candidate);const socket=f.sockets.at(-1);socket.ev.emit('creds.update',{marker:'synthetic-preserved-recovery'});socket.ev.emit('connection.update',{connection:'open'});await f.transport.idle();await f.transport.cancelRecovery(id);assert.equal(f.transport.state(id).status,'disconnected');assert.equal(socket.logoutCalls,0);assert.equal((await f.db.get('SELECT status FROM messages WHERE id=$1',['guard-cancelled'])).status,'queue');assert.ok(await f.db.get("SELECT value FROM wa_keys WHERE instance_id=$1 AND kind='creds'",[id]));
+});

@@ -1,4 +1,4 @@
-import makeWASocket,{DisconnectReason,Browsers,generateMessageID,downloadMediaMessage} from '@whiskeysockets/baileys';
+import makeWASocket,{DisconnectReason,Browsers,DEFAULT_CONNECTION_CONFIG,generateMessageID,downloadMediaMessage} from '@whiskeysockets/baileys';
 import pino from 'pino';
 import {randomBytes} from 'node:crypto';
 import {readSettings,publicJid,whatsappJid,webhookId} from '../instance-settings.mjs';
@@ -29,7 +29,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
   if(!ownership?.assert||!ownership?.active||!ownership?.onLost)throw new Error('TRANSPORT_OWNERSHIP_REQUIRED');
   if(!ownership.active())throw new Error('TRANSPORT_OWNERSHIP_LOST');
   if(waVersion!==undefined&&(!Array.isArray(waVersion)||waVersion.length!==3||waVersion[0]!==2||waVersion[1]!==3000||!Number.isInteger(waVersion[2])||waVersion[2]<100000||waVersion[2]>2147483647))throw Error('INVALID_WHATSAPP_VERSION');
-  const protocolVersion=waVersion&&Object.freeze([...waVersion]);
+  let protocolVersion=Object.freeze([...(waVersion||DEFAULT_CONNECTION_CONFIG.version)]);
   if(transportOwners.has(ownership))throw new Error('TRANSPORT_ALREADY_STARTED');transportOwners.add(ownership);
   const {db,decrypt}=store,queue=createPostgresMessageQueue(store,{ownership,now}),commands=createSerialTasks(),entries=new Map(),work=new Map(),rerun=new Set(),hooks=new Set(),controllers=new Set();
   let closed=false,closing=false,closePromise,recovered=false;
@@ -87,18 +87,18 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     await e.auth?.drain();
     e.invalid=true;if(entries.get(e.id)===e)entries.delete(e.id);await e.auth?.invalidate();
   }
-  async function open(id,attempt=0,auditContext=null){
+  async function open(id,attempt=0,auditContext=null,recoveryVersion=null){
     await assertActive(id);const previous=entries.get(id);
     if(previous&&((!attempt&&['initialize','qr','authenticated','retrying','disconnecting'].includes(previous.status))||(attempt&&previous.sawOpen)))return state(id);
     await teardown(previous);await queue.recoverInterrupted(id);
-    const e={id,status:'initialize',qr:null,error:null,socket:null,timer:null,auditContext,invalid:false,stopping:false,sawOpen:false,contacts:new Map(),chats:new Map(),messages:new Map(),webhooked:new Map(),invalidContacts:new Map(),recipientAddresses:new Map(),hooks:new Set(),control:createSerialTasks(),messagesQueue:createSerialTasks()};entries.set(id,e);
+    const e={id,quarantined:Boolean(recoveryVersion)||(attempt>0&&previous?.quarantined===true),waVersion:recoveryVersion||(attempt>0?previous?.waVersion:null)||protocolVersion,status:'initialize',qr:null,error:null,socket:null,timer:null,auditContext,invalid:false,stopping:false,sawOpen:false,contacts:new Map(),chats:new Map(),messages:new Map(),webhooked:new Map(),invalidContacts:new Map(),recipientAddresses:new Map(),hooks:new Set(),control:createSerialTasks(),messagesQueue:createSerialTasks()};entries.set(id,e);
     const isValid=()=>valid(e);
     try{
       const credentials=await createPostgresAuthState(store,id,{valid:isValid});e.auth=credentials;e.credentials=credentials.state;
       if(attempt>0)await notify(id,'retrying','Tentativa automática de reconexão.',{source:'whatsapp',reconnectAttempt:attempt});
       await db.run('UPDATE instances SET auto_connect=1 WHERE id=$1',[id]);
       if(closed||closing||!isValid())throw fail('shutting_down','Aplicação em encerramento.',503);
-      e.socket=socketFactory({...(protocolVersion?{version:[...protocolVersion]}:{}),auth:credentials.state,logger:silentLogger,browser:Browsers.ubuntu('Chrome'),markOnlineOnConnect:false,syncFullHistory:false,shouldSyncHistoryMessage:()=>false,connectTimeoutMs:30000,defaultQueryTimeoutMs:30000});
+      e.socket=socketFactory({version:[...e.waVersion],auth:credentials.state,logger:silentLogger,browser:Browsers.ubuntu('Chrome'),markOnlineOnConnect:false,syncFullHistory:false,shouldSyncHistoryMessage:()=>false,connectTimeoutMs:30000,defaultQueryTimeoutMs:30000});
       function listen(name,handler){e.socket.ev.on(name,payload=>{
         if(closed||closing||e.stopping||!isValid())return;
         if(name==='connection.update'){if(payload.connection==='open'){e.sawOpen=true;clearTimeout(e.timer);}if(payload.connection==='close')e.sawOpen=false;}
@@ -194,7 +194,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
   }
   async function runQueue(id){
     while(!closed&&!closing){
-      const e=entries.get(id);if(!e||e.stopping||!valid(e)||e.status!=='authenticated')return;
+      const e=entries.get(id);if(!e||e.stopping||!valid(e)||e.quarantined||e.status!=='authenticated')return;
       const row=await queue.claim(id,generateMessageID());if(!row)return;
       let jid=row.recipient.includes('@')?row.recipient.replace('@c.us','@s.whatsapp.net'):`${row.recipient.replace(/^\+/,'')}@s.whatsapp.net`;
       let attempted=false;
@@ -208,7 +208,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
           if(row.type==='image')content={image:bytes,caption:row.body,mimetype};else if(row.type==='video')content={video:bytes,caption:row.body,mimetype};else if(row.type==='document')content={document:bytes,caption:row.body,mimetype,fileName:row.filename||'file'};else if(row.type==='sticker')content={sticker:bytes};else content={audio:bytes,mimetype,ptt:row.type==='ptt'};
         }else if(row.type==='link')content={text:row.body,linkPreview:null};else if(row.type==='location')content={location:{degreesLatitude:payload.lat,degreesLongitude:payload.lng,address:payload.address}};else if(row.type==='vcard')content={contacts:{displayName:'Contato',contacts:[{vcard:payload.vcard}]}};else if(row.type==='contact')content={contacts:{displayName:'Contatos',contacts:payload.contacts}};
         jid=await canonicalRecipient(e,jid);
-        if(closed||closing||!valid(e)||e.stopping||e.status!=='authenticated'||!await queue.allowed(id)){await queue.releaseUnsent(row);return;}
+        if(closed||closing||!valid(e)||e.stopping||e.quarantined||e.status!=='authenticated'||!await queue.allowed(id)){await queue.releaseUnsent(row);return;}
         attempted=true;await e.socket.sendMessage(jid,content,{messageId:row.provider_id});await queue.finish(row);
         if(!e.webhooked.has(row.provider_id)){
           remember(e.webhooked,row.provider_id,true);const hook=await webhookFor(id,'message_create');
@@ -231,7 +231,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     const task=Promise.resolve().then(()=>runQueue(id));work.set(id,task);
     void task.catch(()=>{const e=entries.get(id);if(e)e.error='Falha ao processar fila.';logFailure();}).finally(()=>{if(work.get(id)===task)work.delete(id);if(rerun.delete(id)&&!closed)fire(flush(id));});return task;
   }
-  const required=async id=>{await assertActive(id);const e=entries.get(id);if(!e||!valid(e)||e.stopping||e.status!=='authenticated')throw fail('not_authenticated','WhatsApp não está conectado.');return e;};
+  const required=async id=>{await assertActive(id);const e=entries.get(id);if(!e||!valid(e)||e.stopping||e.quarantined||e.status!=='authenticated')throw fail('not_authenticated','WhatsApp não está conectado.');return e;};
     const checkedJid=value=>{if(typeof value!=='string'||!/^\+?\d[0-9-]*(?:@(c\.us|g\.us|s\.whatsapp\.net|lid))?$/.test(value))throw Object.assign(new Error('chatId inválido.'),{status:400,code:'invalid_chat'});return whatsappJid(value);};
   async function me(id){const e=await required(id),user=e.socket.user||{},jid=publicJid(user.id||'');let image='';try{image=await e.socket.profilePictureUrl(whatsappJid(jid),'image');}catch{}return {id:jid,name:user.name||user.verifiedName||'',number:jid.split('@')[0],image};}
   function messageKey(e,msgId){
@@ -304,5 +304,10 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     if(closePromise)return closePromise;closing=true;for(const e of entries.values()){e.stopping=true;clearTimeout(e.timer);e.wake?.();endSocket(e,'Servidor encerrando.');}
     closePromise=(async()=>{await commands.idle();for(const e of [...entries.values()])await teardown(e);await Promise.allSettled([...work.values(),...hooks]);closed=true;entries.clear();mediaRelay.close();unsubscribe();transportOwners.delete(ownership);})();return closePromise;
   }
-  return {state,connect,disconnect,flush,restore,close,idle,me,restart,react,deleteMessage,operation,reset,suspend,recoverInterrupted:async()=>{if(closed||closing)throw fail('shutting_down','Aplicação em encerramento.',503);if(entries.size||work.size||commands.size())throw fail('recovery_requires_idle_transport','Recuperação permitida somente antes de restaurar conexões.');if(!recovered){await queue.recoverInterrupted();recovered=true;}}};
+  return {state,connect,disconnect,flush,restore,close,idle,me,restart,react,deleteMessage,operation,reset,suspend,
+    releaseRecovery:id=>commands.run(id,async()=>{await assertActive(id);const e=entries.get(id);if(!e||!valid(e)||e.status!=='authenticated')throw fail('not_authenticated','Validação de recuperação não concluída.');e.quarantined=false;fire(flush(id));}),
+    cancelRecovery:(id,{disableReconnect=true}={})=>commands.run(id,async()=>{const e=entries.get(id);if(!e?.quarantined)return;await teardown(e);if(disableReconnect&&ownership.active()){await db.run('UPDATE instances SET auto_connect=0 WHERE id=$1',[id]);await notify(id,'disconnected','Validação automática interrompida. A sessão foi preservada.',{source:'transport_start'});}}),
+    protocolVersion:()=>[...protocolVersion],
+    setProtocolVersion:version=>{if(!Array.isArray(version)||version.length!==3||version[0]!==2||version[1]!==3000||!Number.isInteger(version[2])||version[2]<100000||version[2]>2147483647)throw Error('INVALID_WHATSAPP_VERSION');protocolVersion=Object.freeze([...version]);},
+    recoverProtocol:(id,version)=>commands.run(id,async()=>{if(!Array.isArray(version)||version.length!==3||version[0]!==2||version[1]!==3000||!Number.isInteger(version[2])||version[2]<100000||version[2]>2147483647)throw Error('INVALID_WHATSAPP_VERSION');await assertActive(id);if(state(id).status!=='disconnected')throw fail('recovery_requires_disconnected','Recuperação exige instância desconectada.');return open(id,0,null,Object.freeze([...version]));}),recoverInterrupted:async()=>{if(closed||closing)throw fail('shutting_down','Aplicação em encerramento.',503);if(entries.size||work.size||commands.size())throw fail('recovery_requires_idle_transport','Recuperação permitida somente antes de restaurar conexões.');if(!recovered){await queue.recoverInterrupted();recovered=true;}}};
 }

@@ -1,0 +1,1 @@
+{"name":"wa-availability-watchdog","private":true,"type":"module","dependencies":{"nodemailer":"10.6.0"}}
