@@ -25,9 +25,11 @@ function describeMessage(msg) {
 }
 
 
-export function createPostgresTransport(store,{ownership,socketFactory=makeWASocket,retryDelay=2000,mediaBaseUrl,mediaDownloader=downloadMediaMessage,mediaRelay=createMediaRelay(),legacyStorage=()=>null,mediaLoader=mediaInput,onConnectionState=async()=>{},webhookSender=null,webhookRetryMs=1500,now=Date.now}={}){
+export function createPostgresTransport(store,{ownership,socketFactory=makeWASocket,waVersion,retryDelay=2000,mediaBaseUrl,mediaDownloader=downloadMediaMessage,mediaRelay=createMediaRelay(),legacyStorage=()=>null,mediaLoader=mediaInput,onConnectionState=async()=>{},webhookSender=null,webhookRetryMs=1500,now=Date.now}={}){
   if(!ownership?.assert||!ownership?.active||!ownership?.onLost)throw new Error('TRANSPORT_OWNERSHIP_REQUIRED');
   if(!ownership.active())throw new Error('TRANSPORT_OWNERSHIP_LOST');
+  if(waVersion!==undefined&&(!Array.isArray(waVersion)||waVersion.length!==3||waVersion[0]!==2||waVersion[1]!==3000||!Number.isInteger(waVersion[2])||waVersion[2]<100000||waVersion[2]>2147483647))throw Error('INVALID_WHATSAPP_VERSION');
+  const protocolVersion=waVersion&&Object.freeze([...waVersion]);
   if(transportOwners.has(ownership))throw new Error('TRANSPORT_ALREADY_STARTED');transportOwners.add(ownership);
   const {db,decrypt}=store,queue=createPostgresMessageQueue(store,{ownership,now}),commands=createSerialTasks(),entries=new Map(),work=new Map(),rerun=new Set(),hooks=new Set(),controllers=new Set();
   let closed=false,closing=false,closePromise,recovered=false;
@@ -96,7 +98,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
       if(attempt>0)await notify(id,'retrying','Tentativa automática de reconexão.',{source:'whatsapp',reconnectAttempt:attempt});
       await db.run('UPDATE instances SET auto_connect=1 WHERE id=$1',[id]);
       if(closed||closing||!isValid())throw fail('shutting_down','Aplicação em encerramento.',503);
-      e.socket=socketFactory({auth:credentials.state,logger:silentLogger,browser:Browsers.ubuntu('Chrome'),markOnlineOnConnect:false,syncFullHistory:false,shouldSyncHistoryMessage:()=>false,connectTimeoutMs:30000,defaultQueryTimeoutMs:30000});
+      e.socket=socketFactory({...(protocolVersion?{version:[...protocolVersion]}:{}),auth:credentials.state,logger:silentLogger,browser:Browsers.ubuntu('Chrome'),markOnlineOnConnect:false,syncFullHistory:false,shouldSyncHistoryMessage:()=>false,connectTimeoutMs:30000,defaultQueryTimeoutMs:30000});
       function listen(name,handler){e.socket.ev.on(name,payload=>{
         if(closed||closing||e.stopping||!isValid())return;
         if(name==='connection.update'){if(payload.connection==='open'){e.sawOpen=true;clearTimeout(e.timer);}if(payload.connection==='close')e.sawOpen=false;}

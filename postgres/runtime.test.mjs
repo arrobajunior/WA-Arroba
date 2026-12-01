@@ -71,3 +71,13 @@ test('maintenance subprocess stays healthy but blocks API and readiness, then ex
  assert.deepEqual(await(await fetch(`http://127.0.0.1:${port}/api/maintenance`)).json(),{maintenance:true});assert.equal((await fetch(`http://127.0.0.1:${port}/api/health`)).status,200);for(const route of ['/api/ready','/api/dashboard','/instanceaaaa1111/messages/chat'])assert.equal((await fetch(`http://127.0.0.1:${port}${route}`)).status,503);
  }finally{child.kill('SIGTERM');const [code]=await ended;assert.equal(code,0);}
 });
+
+
+test('WA protocol override is explicit and validated before constructing the application',async()=>{
+ const base=await postgresRuntimeConfig(env);assert.deepEqual(base.options.transportOptions,{});
+ const config=await postgresRuntimeConfig({...env,WA_WEB_VERSION:'2.3000.1056670190'});assert.deepEqual(config.options.transportOptions.waVersion,[2,3000,1056670190]);
+ for(const version of ['', 'latest','2,3000,1056670190','2.3000.1','3.3000.1056670190','2.3000.9999999999','2.3000.1056670190\n'])await assert.rejects(postgresRuntimeConfig({...env,WA_WEB_VERSION:version}),/INVALID_POSTGRES_RUNTIME_CONFIG/);
+ const proc=new EventEmitter(),f=fake(),log=logger();let received;
+ const runtime=await runPostgresRuntime({env:{...env,WA_WEB_VERSION:'2.3000.1056670190'},processObject:proc,log,createApp:async options=>{received=options.transportOptions;return f.server;}});
+ assert.deepEqual(received,{waVersion:[2,3000,1056670190]});assert.ok(log.messages.some(m=>m.includes('2.3000.1056670190')));await runtime.stop();
+});

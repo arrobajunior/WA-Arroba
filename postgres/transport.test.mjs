@@ -164,3 +164,14 @@ test('owner blocked during canonical address lookup cannot send a queued message
  const f=await fixture(t),socket=await f.open();let release,entered;const gate=new Promise(r=>release=r),started=new Promise(r=>entered=r);
  socket.onWhatsApp=async()=>{entered();await gate;return [{exists:true,jid:'551188888888@s.whatsapp.net'}];};await f.message('lookup-race');const sending=f.transport.flush(f.ids[0]);await started;await f.db.run('UPDATE users SET active=0 WHERE id=$1',[f.user.id]);release();await sending;assert.equal(socket.sends.length,0);assert.equal((await f.db.get("SELECT status FROM messages WHERE id='lookup-race'")).status,'queue');
 });
+
+
+test('explicit WA version survives reconnect without replacing stored credentials or changing logout semantics',async t=>{
+ const version=[2,3000,1056670190],f=await fixture(t,{waVersion:version}),id=f.ids[0];version[2]=100000;
+ const first=await f.open();assert.deepEqual(first.config.version,[2,3000,1056670190]);
+ first.ev.emit('creds.update',{registered:true,marker:'synthetic-preserved-auth'});await f.transport.idle();
+ first.ev.emit('connection.update',{connection:'close',lastDisconnect:{error:{output:{statusCode:405}}}});await f.transport.idle();
+ await new Promise(r=>setTimeout(r,80));await f.transport.idle();const next=f.sockets.at(-1);
+ assert.notEqual(next,first);assert.deepEqual(next.config.version,[2,3000,1056670190]);assert.equal(next.config.auth.creds.marker,'synthetic-preserved-auth');assert.equal(first.logoutCalls,0);next.ev.emit('connection.update',{connection:'open'});await f.transport.idle();assert.equal(f.transport.state(id).status,'authenticated');
+ for(const invalid of [[2,3000,0],[2,3000,NaN],[2,3000,2**32],[],[3,3000,1056670190],'latest'])assert.throws(()=>f.create({waVersion:invalid}),/INVALID_WHATSAPP_VERSION/);
+});

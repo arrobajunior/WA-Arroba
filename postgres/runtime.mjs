@@ -18,11 +18,12 @@ export async function postgresRuntimeConfig(env){
   const schema=env.PG_SCHEMA||fileConfig?.schema||'wa_app';if(!/^wa_(app|rehearsal_[a-z0-9_]{1,40})$/.test(schema))invalid();
   if(env.PG_RESTORE_CONNECTIONS!==undefined&&!['true','false'].includes(env.PG_RESTORE_CONNECTIONS))invalid();
   const max=integer('PG_POOL_MAX',10,1,30),perOwnerLimit=integer('PG_INSTANCE_LIMIT',50,1,10000);
+  let waVersion;if(env.WA_WEB_VERSION!==undefined){if(!/^2\.3000\.[1-9]\d{5,9}$/.test(env.WA_WEB_VERSION))invalid();waVersion=env.WA_WEB_VERSION.split('.').map(Number);if(waVersion[2]>2147483647)invalid();}
   let ssl;if(env.PG_CA_FILE){try{ssl={ca:await readFile(env.PG_CA_FILE,'utf8')};}catch{throw Error('POSTGRES_CA_UNAVAILABLE');}if(!ssl.ca.trim())invalid();}
   // Validate before constructing the application; never log the input URL/key or filesystem errors.
   postgresPoolOptions({databaseUrl,max,ssl});
   if(!env.DATA_DIR&&!env.PERSISTENCE_KEY_BASE64)throw Error('MASTER_KEY_REQUIRED');
-  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
+  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,transportOptions:waVersion?{waVersion}:{},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
 }
 
 // Signals are registered before async startup. A signal during startup waits for the
@@ -40,7 +41,7 @@ export async function runPostgresRuntime({env=process.env,processObject=process,
   const onSignal=()=>{void stop();};
   for(const signal of ['SIGINT','SIGTERM'])processObject.on(signal,onSignal);
   try{
-    const config=await postgresRuntimeConfig(env);server=await createApp(config.options);
+    const config=await postgresRuntimeConfig(env);if(config.options.transportOptions.waVersion)log.info('[whatsapp] Versão de protocolo configurada: '+config.options.transportOptions.waVersion.join('.'));server=await createApp(config.options);
     if(requested){startupDone();await stop();return {server,stop};}
     await new Promise((resolve,reject)=>{
       const failed=error=>{server.removeListener('listening',ready);reject(error);};
