@@ -1,5 +1,6 @@
 import makeWASocket,{DisconnectReason,Browsers,DEFAULT_CONNECTION_CONFIG,generateMessageID,downloadMediaMessage} from '@whiskeysockets/baileys';
 import pino from 'pino';
+import {deliverWebhook} from './webhook-delivery.mjs';
 import {randomBytes} from 'node:crypto';
 import {readSettings,publicJid,whatsappJid,webhookId} from '../instance-settings.mjs';
 import {mediaInput} from '../media-input.mjs';
@@ -25,7 +26,7 @@ function describeMessage(msg) {
 }
 
 
-export function createPostgresTransport(store,{ownership,socketFactory=makeWASocket,waVersion,retryDelay=2000,mediaBaseUrl,mediaDownloader=downloadMediaMessage,mediaRelay=createMediaRelay(),legacyStorage=()=>null,mediaLoader=mediaInput,onConnectionState=async()=>{},webhookSender=null,webhookRetryMs=1500,now=Date.now}={}){
+export function createPostgresTransport(store,{ownership,socketFactory=makeWASocket,waVersion,retryDelay=2000,mediaBaseUrl,mediaDownloader=downloadMediaMessage,mediaRelay=createMediaRelay(),legacyStorage=()=>null,mediaLoader=mediaInput,onConnectionState=async()=>{},webhookSender=null,webhookRetryMs=1500,onWebhookFailure=async()=>{},now=Date.now}={}){
   if(!ownership?.assert||!ownership?.active||!ownership?.onLost)throw new Error('TRANSPORT_OWNERSHIP_REQUIRED');
   if(!ownership.active())throw new Error('TRANSPORT_OWNERSHIP_LOST');
   if(waVersion!==undefined&&(!Array.isArray(waVersion)||waVersion.length!==3||waVersion[0]!==2||waVersion[1]!==3000||!Number.isInteger(waVersion[2])||waVersion[2]<100000||waVersion[2]>2147483647))throw Error('INVALID_WHATSAPP_VERSION');
@@ -61,17 +62,8 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
   }
   async function sendHook(e,url,payload){
     if(!url||closed||!valid(e))return;
-    for(let attempt=1;attempt<=3;attempt++){
-      if(closed||!valid(e))return;
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);controllers.add(controller);
-      try{
-        if(webhookSender)await webhookSender(url,payload,{signal:controller.signal});
-        else{const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});if(!response.ok)throw new Error('WEBHOOK_HTTP_ERROR');}
-        return;
-      }catch{if(attempt===3){console.error('[webhook] Falha após três tentativas.');return;}}
-      finally{clearTimeout(timer);controllers.delete(controller);}
-      await new Promise(resolve=>setTimeout(resolve,webhookRetryMs));
-    }
+    return deliverWebhook({url,payload,instanceId:e.id,valid:()=>!closed&&valid(e),sender:webhookSender,retryMs:webhookRetryMs,controllers,
+      onFailure:async report=>{console.error('[webhook] '+JSON.stringify(report));await onWebhookFailure(report);}});
   }
   function post(e,url,payload){const task=sendHook(e,url,payload);hooks.add(task);e.hooks.add(task);void task.catch(logFailure).finally(()=>{hooks.delete(task);e.hooks.delete(task);});}
   async function downloadAndStoreMedia(id,msg,mimetype,socket,filename){

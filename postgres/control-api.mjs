@@ -14,7 +14,7 @@ import {createSerialTasks} from './serial-tasks.mjs';
 
 // Preparatory router: not imported by server.mjs and never restores sessions on construction.
 // Explicit connection commands require an injected transport. false means another module owns the route.
-export async function createPostgresControlApi({store,origin,transport,state=transport?.state,alerts,guard,watchdogToken,relay,legacy=()=>null,now=Date.now,perOwnerLimit=50,onUserEnabled=async()=>{}}={}){
+export async function createPostgresControlApi({store,origin,transport,state=transport?.state,alerts,guard,aiCenter,watchdogToken,relay,legacy=()=>null,now=Date.now,perOwnerLimit=50,onUserEnabled=async()=>{}}={}){
   let base;try{base=new URL(origin);}catch{throw new Error('INVALID_PUBLIC_ORIGIN');}
   if(!['http:','https:'].includes(base.protocol)||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw new Error('INVALID_PUBLIC_ORIGIN');
   const {db}=store,activity=createPostgresInstanceActivity(db,{now}),history=createPostgresIncidentHistory(db,{now}),branding=createPostgresBranding(db);
@@ -23,7 +23,7 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
   const cookie=(token,maxAge)=>`wa_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${base.protocol==='https:'?'; Secure':''}`;
   return async function handle(req,res){
     const path=(req.url||'/').split('?')[0],userMatch=path.match(/^\/api\/users\/([a-f0-9]{24})$/),instanceMatch=path.match(/^\/api\/instances\/([a-f0-9]{8})(?:\/(token|activity|credential-access|messages|qr|connect|disconnect|lifecycle))?$/),incidentMatch=path.match(/^\/api\/general-admin\/incidents\/(\d+)$/),assetMatch=path.match(/^\/brand-assets\/(positive|negative|favicon)\.png$/);
-    const known=['/api/watchdog/settings','/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard'].includes(path)||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
+    const known=['/api/watchdog/settings','/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard','/api/general-admin/ai','/api/general-admin/ai/test'].includes(path)||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
     if(!known)return false;
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
     try{
@@ -46,6 +46,13 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
       }
       const actor=await accounts.current(token);if(!actor)throw fail(401,'unauthorized','Faça login para continuar.');
       const metadata={peer_ip:req.socket.remoteAddress||''};
+      if(['/api/general-admin/ai','/api/general-admin/ai/test'].includes(path)){
+        if(actor.role!=='admin')throw fail(403,'forbidden','Acesso administrativo necessário.');
+        if(!aiCenter)throw fail(503,'ai_unavailable','Central de IA indisponível.');
+        if(path.endsWith('/test')&&method==='POST'){keys(await body(req),[]);json(res,202,await aiCenter.test(actor));return true;}
+        if(path==='/api/general-admin/ai'&&method==='GET'){json(res,200,await aiCenter.list());return true;}
+        throw fail(405,'method_not_allowed','Método não permitido.');
+      }
       if(path==='/api/general-admin/guard'){
         if(actor.role!=='admin')throw fail(403,'forbidden','Acesso administrativo necessário.');
         if(method==='GET'){json(res,200,{guard:guard?.status()||{enabled:false,auto_recover:false,state:'disabled'},events:await db.all("SELECT id,created_at,actor_name,action,outcome,details FROM instance_activity WHERE action LIKE 'guard.%' ORDER BY id DESC LIMIT 30")});return true;}

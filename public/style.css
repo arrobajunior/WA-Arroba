@@ -70,3 +70,11 @@
  dialog{padding:22px 18px;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}dialog h2{font-size:20px}dialog button{min-height:44px}dialog .panel-body{padding:18px}.incident-facts{grid-template-columns:minmax(0,1fr)}.incident-detail .panel-head{padding:18px}
  #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}footer{padding:18px 12px}html{scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 }
+
+/* Administration topics keep one panel visible and avoid a horizontal tab scroller. */
+.admin-tabnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:8px;border:1px solid #d9e6e1;border-radius:12px;background:#fff}
+.admin-tabnav [role=tab]{flex:1 1 auto;min-height:44px;border:0;border-radius:8px;padding:12px 16px;color:#49625b;background:transparent;font-weight:650;white-space:normal}
+.admin-tabnav [role=tab][aria-selected=true]{color:#fff;background:#0e826b;box-shadow:0 2px 7px #17372f12}
+.admin-tabnav [role=tab]:focus-visible{outline:3px solid #55bba4;outline-offset:2px}
+#ai-center .panel-body{overflow-wrap:anywhere}#ai-center ul{padding-left:22px}#ai-center li{margin:7px 0}
+@media(max-width:680px){.admin-tabnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px;margin-bottom:16px}.admin-tabnav [role=tab]{font-size:12px;padding:11px 8px;min-width:0}.admin-tabnav [role=tab]:last-child{grid-column:1/-1}}

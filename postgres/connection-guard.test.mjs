@@ -69,3 +69,9 @@ test('after canary validation, the same 405 outage includes an earlier exhausted
  const f=await fixture(t),extra='dddd5555';await f.db.run("INSERT INTO instances(id,name,phone,token,owner_id,created_at,updated_at,first_connected_at) VALUES($1,'Synthetic earlier','',$2,$3,$4,$4,$4)",[extra,f.store.encrypt('synthetic-extra'),f.user.id,new Date(f.clock-300000).toISOString()]);f.states.set(extra,{status:'disconnected'});
  const row=await f.db.get("INSERT INTO connection_incidents(instance_id,opened_at,reason,source) VALUES($1,$2,'synthetic','whatsapp') RETURNING id",[extra,new Date(f.clock-300000).toISOString()]);await f.db.run("INSERT INTO connection_incident_events(incident_id,created_at,kind,details) VALUES($1,$2,'connection_update',$3)",[row.id,new Date(f.clock-180000).toISOString(),JSON.stringify({status:'disconnected',source:'whatsapp',code:405})]);await f.guard.tick();assert.equal(f.calls.length,4);assert.ok(f.calls.some(c=>c.id===extra));
 });
+
+test('unknown incidents and failed recovery request advisory diagnostics without giving AI transport commands',async t=>{
+ const f=await fixture(t,{code:503}),calls=[],aiCenter={diagnose:async(id,input)=>{calls.push({id,input});}};
+ const guard=f.create({aiCenter});await guard.tick();assert.equal(calls.length,1);assert.equal(calls[0].input.reason,'UNKNOWN_PATTERN');assert.deepEqual(calls[0].input.error_codes,[503,503,503]);assert.equal(f.calls.length,0);
+ const privacy=JSON.stringify(calls[0].input);assert.ok(!privacy.includes('phone'));assert.ok(!privacy.includes('body'));assert.ok(!privacy.includes('url'));
+});

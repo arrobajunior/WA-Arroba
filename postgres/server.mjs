@@ -6,6 +6,7 @@ import {openPostgresStore} from './store.mjs';
 import {acquirePostgresTransportOwnership} from './transport-ownership.mjs';
 import {createPostgresTransport} from './transport.mjs';
 import {createConnectionGuard} from './connection-guard.mjs';
+import {createAiCenter} from './ai-center.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
 import {createPostgresBranding} from './branding.mjs';
@@ -21,10 +22,10 @@ const fail=(status,code)=>Object.assign(new Error(code),{status,code});
 // No backend selection, schema creation, bootstrap admin, or automatic deployment here.
 export async function createPostgresApp({publicUrl,storeOptions={},restoreConnections=true,perOwnerLimit=50,publicDir=root,
   openStore=openPostgresStore,acquireOwnership=acquirePostgresTransportOwnership,transportFactory=createPostgresTransport,
-  alertFactory=createPostgresConnectionAlerts,guardOptions={},watchdogToken,transportOptions={},alertOptions={},mediaRelay=createMediaRelay(),mediaStorage=null}={}){
+  alertFactory=createPostgresConnectionAlerts,guardOptions={},aiOptions={},watchdogToken,transportOptions={},alertOptions={},mediaRelay=createMediaRelay(),mediaStorage=null}={}){
   let origin;
   try{const u=new URL(publicUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error();origin=u.origin;}catch{mediaRelay.close();throw Error('INVALID_PUBLIC_ORIGIN');}
-  let store,ownership,transport,alerts,guard,unsubscribe,stopPromise,pausePromise,phase='starting',inflight=0;
+  let store,ownership,transport,alerts,guard,aiCenter,unsubscribe,stopPromise,pausePromise,phase='starting',inflight=0;
   let legacyStorage=mediaStorage;const legacy=()=>legacyStorage??=(process.env.S3_BUCKET?createMediaStorage():null);
   const waiters=new Set();
   const drained=()=>inflight?new Promise(resolve=>waiters.add(resolve)):Promise.resolve();
@@ -35,7 +36,7 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
   function pause(){
     if(pausePromise)return pausePromise;
     phase=phase==='failed'?'failed':'paused';
-    pausePromise=(async()=>{await drained();await guard?.close();await transport?.close();await alerts?.close();mediaRelay.close();})();return pausePromise;
+    pausePromise=(async()=>{await drained();await guard?.close();await aiCenter?.close();await transport?.close();await alerts?.close();mediaRelay.close();})();return pausePromise;
   }
   async function shutdown(){
     if(stopPromise)return stopPromise;
@@ -47,11 +48,13 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
     await ownership.assert(store.db);
     const activity=createPostgresInstanceActivity(store.db),branding=createPostgresBranding(store.db);
     alerts=alertFactory(store,{...alertOptions,publicUrl:origin,appName:async()=>(await branding.read()).name,onConnectionEvent:activity.connectionState});
-    transport=transportFactory(store,{...transportOptions,ownership,mediaRelay,mediaBaseUrl:origin,legacyStorage:legacy,onConnectionState:alerts.stateChanged});
-    if(guardOptions.enabled){guard=createConnectionGuard({...guardOptions,db:store.db,ownership,transport,publicUrl:origin});await guard.refreshPolicy();}
-    unsubscribe=ownership.onLost(()=>{phase='failed';void guard?.close().catch(()=>{});void alerts.close().catch(()=>{});void transport.close().catch(()=>{});void pause().catch(()=>{});});
+    const webhookNotices=new Map();
+    transport=transportFactory(store,{...transportOptions,onWebhookFailure:async report=>{const last=webhookNotices.get(report.instance_id);if(last&&Date.now()-last<300000)return;webhookNotices.set(report.instance_id,Date.now());await activity.record({action:"integration.webhook_failed",outcome:"failed",details:report});},ownership,mediaRelay,mediaBaseUrl:origin,legacyStorage:legacy,onConnectionState:alerts.stateChanged});
+    aiCenter=createAiCenter({...aiOptions,db:store.db,ownership});
+    if(guardOptions.enabled){guard=createConnectionGuard({...guardOptions,aiCenter,db:store.db,ownership,transport,publicUrl:origin});await guard.refreshPolicy();}
+    unsubscribe=ownership.onLost(()=>{phase='failed';void guard?.close().catch(()=>{});void aiCenter?.close().catch(()=>{});void alerts.close().catch(()=>{});void transport.close().catch(()=>{});void pause().catch(()=>{});});
     await transport.recoverInterrupted();await alerts.recoverInterrupted();
-    const control=await createPostgresControlApi({store,origin,transport,alerts,guard,watchdogToken,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
+    const control=await createPostgresControlApi({store,origin,transport,alerts,guard,aiCenter,watchdogToken,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
     const compatibility=createPostgresCompatibilityApi({store,transport,relay:mediaRelay,baseUrl:origin,legacy,activity});
     if(restoreConnections)await transport.restore();
     await alerts.start(transport.state);await ownership.assert(store.db);

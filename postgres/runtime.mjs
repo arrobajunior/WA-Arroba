@@ -20,15 +20,16 @@ export async function postgresRuntimeConfig(env){
   if(env.PG_RESTORE_CONNECTIONS!==undefined&&!['true','false'].includes(env.PG_RESTORE_CONNECTIONS))invalid();
   const max=integer('PG_POOL_MAX',10,1,30),perOwnerLimit=integer('PG_INSTANCE_LIMIT',50,1,10000);
   let waVersion;if(env.WA_WEB_VERSION!==undefined){if(!/^2\.3000\.[1-9]\d{5,9}$/.test(env.WA_WEB_VERSION))invalid();waVersion=env.WA_WEB_VERSION.split('.').map(Number);if(waVersion[2]>2147483647)invalid();}
-  for(const key of ['WA_GUARD_ENABLED','WA_GUARD_AUTO_RECOVER'])if(env[key]!==undefined&&!['true','false'].includes(env[key]))invalid();
+  for(const key of ['WA_GUARD_ENABLED','WA_GUARD_AUTO_RECOVER','WA_AI_ENABLED'])if(env[key]!==undefined&&!['true','false'].includes(env[key]))invalid();
   if(env.WA_WATCHDOG_TOKEN!==undefined&&!/^[a-f0-9]{64}$/.test(env.WA_WATCHDOG_TOKEN))invalid();
   const guardEnabled=env.WA_GUARD_ENABLED==='true',guardAuto=env.WA_GUARD_AUTO_RECOVER==='true',baselineVersion=waVersion&&[...waVersion];if(guardAuto&&(!guardEnabled||!waVersion||!env.DATA_DIR))invalid();
   if(guardEnabled){const saved=await readVerifiedProtocol(env.DATA_DIR,waVersion);if(saved)waVersion=saved;}
+  if(env.OPENAI_DIAGNOSTIC_MODEL!==undefined&&!/^[a-zA-Z0-9._-]{1,80}$/.test(env.OPENAI_DIAGNOSTIC_MODEL))invalid();
   let ssl;if(env.PG_CA_FILE){try{ssl={ca:await readFile(env.PG_CA_FILE,'utf8')};}catch{throw Error('POSTGRES_CA_UNAVAILABLE');}if(!ssl.ca.trim())invalid();}
   // Validate before constructing the application; never log the input URL/key or filesystem errors.
   postgresPoolOptions({databaseUrl,max,ssl});
   if(!env.DATA_DIR&&!env.PERSISTENCE_KEY_BASE64)throw Error('MASTER_KEY_REQUIRED');
-  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,watchdogToken:env.WA_WATCHDOG_TOKEN,guardOptions:{enabled:guardEnabled,autoRecover:guardAuto,baselineVersion,dataDir:env.DATA_DIR},transportOptions:waVersion?{waVersion}:{},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
+  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,watchdogToken:env.WA_WATCHDOG_TOKEN,aiOptions:{enabled:env.WA_AI_ENABLED==='true',apiKey:env.OPEN_AI_KEY,model:env.OPENAI_DIAGNOSTIC_MODEL},guardOptions:{enabled:guardEnabled,autoRecover:guardAuto,baselineVersion,dataDir:env.DATA_DIR},transportOptions:waVersion?{waVersion}:{},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
 }
 
 // Signals are registered before async startup. A signal during startup waits for the

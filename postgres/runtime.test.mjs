@@ -87,3 +87,9 @@ test('guard flags require explicit activation, data directory and pinned baselin
  const value=await postgresRuntimeConfig({...env,WA_GUARD_ENABLED:'true',WA_GUARD_AUTO_RECOVER:'true',WA_WEB_VERSION:'2.3000.1056670190'});assert.equal(value.options.guardOptions.enabled,true);assert.equal(value.options.guardOptions.autoRecover,true);assert.deepEqual(value.options.guardOptions.baselineVersion,[2,3000,1056670190]);
  for(const change of [{WA_GUARD_ENABLED:'yes'},{WA_GUARD_AUTO_RECOVER:'true'},{WA_GUARD_ENABLED:'true',WA_GUARD_AUTO_RECOVER:'true'}])await assert.rejects(postgresRuntimeConfig({...env,...change}));
 });
+
+test('diagnostic key uses exact OPEN_AI_KEY name, needs explicit activation and never enables code/deploy',async()=>{
+ const cfg=await postgresRuntimeConfig({...env,OPEN_AI_KEY:'synthetic-only'});assert.equal(cfg.options.aiOptions.apiKey,'synthetic-only');assert.equal(cfg.options.aiOptions.enabled,false);
+ const enabled=await postgresRuntimeConfig({...env,OPEN_AI_KEY:'synthetic-only',WA_AI_ENABLED:'true'});assert.equal(enabled.options.aiOptions.enabled,true);
+ await assert.rejects(postgresRuntimeConfig({...env,WA_AI_ENABLED:'yes'}));await assert.rejects(postgresRuntimeConfig({...env,OPENAI_DIAGNOSTIC_MODEL:'https://untrusted.test'}));
+});

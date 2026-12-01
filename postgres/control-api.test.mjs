@@ -16,7 +16,7 @@ import {createPostgresInstances} from './instances.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 
-async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false,watchdogToken}={}){
+async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false,watchdogToken,withAi=false}={}){
   const engine=new PGlite(),schema='wa_rehearsal_control';let clock=Date.parse('2026-11-19T18:00:00Z'),gate=Promise.resolve();
   await engine.exec('CREATE SCHEMA '+schema+';SET search_path TO '+schema+',pg_catalog');
   await engine.exec(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -32,7 +32,7 @@ async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGua
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port,origin=secure?base.replace('http:','https:'):base;
   if(withAlerts)alerts=createPostgresConnectionAlerts(store,{now:()=>clock,mailReady:()=>true,sendEmail:async value=>{sent.push(value);return {messageId:'synthetic-test'};}});
-  handler=await createPostgresControlApi({store,origin,alerts,guard,watchdogToken,perOwnerLimit,now:()=>clock});
+  handler=await createPostgresControlApi({store,origin,alerts,guard,aiCenter:withAi?{list:async()=>({status:{mode:"diagnosis_only"},cases:[]}),test:async()=>({accepted:true})}:null,watchdogToken,perOwnerLimit,now:()=>clock});
   async function request(route,{method='GET',cookie,body,headers={}}={}){
     // fetch normalizes Host in this runtime; use the HTTP client to exercise a forged raw header.
     if(headers.Host)return new Promise((resolve,reject)=>{
@@ -171,4 +171,15 @@ test('external monitor credential is read-only and reveals only the configured a
  assert.equal((await app.request('/api/watchdog/settings')).status,401);assert.equal((await app.request('/api/watchdog/settings',{cookie:root})).status,401);assert.equal((await app.request('/api/watchdog/settings',{headers:{Authorization:'Bearer '+secret.slice(1)}})).status,401);
  const r=await app.request('/api/watchdog/settings',{headers:{Authorization:'Bearer '+secret}});assert.equal(r.status,200);assert.deepEqual(r.body,{alert_email:'alerts@example.test'});
  assert.equal((await app.request('/api/users',{headers:{Authorization:'Bearer '+secret}})).status,401);assert.equal((await app.request('/api/watchdog/settings',{method:'POST',body:{},headers:{Authorization:'Bearer '+secret}})).status,401);
+});
+
+test('AI center and synthetic test require current admin session and CSRF; browser cannot submit logs, code or approval',async t=>{
+ const f=await fixture(t,{withAi:true});assert.equal((await f.request('/api/general-admin/ai')).status,401);
+ const master=await f.login(),member=await f.account(master,'ai-member');
+ assert.equal((await f.request('/api/general-admin/ai',{cookie:member.cookie})).status,403);
+ assert.equal((await f.request('/api/general-admin/ai/test',{method:'POST',cookie:member.cookie,body:{}})).status,403);
+ assert.equal((await f.request('/api/general-admin/ai',{cookie:master})).body.status.mode,'diagnosis_only');
+ assert.equal((await f.request('/api/general-admin/ai/test',{method:'POST',cookie:master,body:{},headers:{Origin:'https://attacker.test'}})).status,403);
+ assert.equal((await f.request('/api/general-admin/ai/test',{method:'POST',cookie:master,body:{logs:'private',command:'deploy'}})).status,400);
+ assert.equal((await f.request('/api/general-admin/ai/test',{method:'POST',cookie:master,body:{}})).status,202);
 });
