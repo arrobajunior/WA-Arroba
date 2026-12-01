@@ -186,3 +186,10 @@ test('guard candidate is scoped, keeps the queue held until release and never re
 test('cancelling a guard candidate preserves keys and never logs out or deletes queued messages',async t=>{
  const f=await fixture(t),candidate=[2,3000,1056670191],id=f.ids[0];await f.message('guard-cancelled');await f.transport.recoverProtocol(id,candidate);const socket=f.sockets.at(-1);socket.ev.emit('creds.update',{marker:'synthetic-preserved-recovery'});socket.ev.emit('connection.update',{connection:'open'});await f.transport.idle();await f.transport.cancelRecovery(id);assert.equal(f.transport.state(id).status,'disconnected');assert.equal(socket.logoutCalls,0);assert.equal((await f.db.get('SELECT status FROM messages WHERE id=$1',['guard-cancelled'])).status,'queue');assert.ok(await f.db.get("SELECT value FROM wa_keys WHERE instance_id=$1 AND kind='creds'",[id]));
 });
+test('HOMOLOG recipient and webhook policies stop sends, reactions/deletes and deliveries before external effects',async t=>{
+ const f=await fixture(t,{allowRecipient:()=>false,allowWebhook:()=>false}),socket=await f.open(),id=f.ids[0];
+ await f.db.run('UPDATE instances SET webhook_url=$1 WHERE id=$2',['https://production.example.test/hook',id]);
+ await f.message('homolog-denied');await f.transport.flush(id);await f.transport.idle();assert.equal(socket.sends.length,0);assert.equal((await f.db.get("SELECT status FROM messages WHERE id='homolog-denied'")).status,'unsent');
+ socket.ev.emit('messages.upsert',{type:'notify',messages:[{key:{id:'inbound-homolog',remoteJid:'5511888888888@s.whatsapp.net',fromMe:false},message:{conversation:'synthetic'},messageTimestamp:Math.floor(Date.now()/1000)}]});await f.transport.idle();assert.equal(f.hooks.length,0);
+ await assert.rejects(f.transport.react(id,'inbound-homolog','👍'),e=>e.code==='test_recipient_blocked');await assert.rejects(f.transport.deleteMessage(id,'inbound-homolog'),e=>e.code==='test_recipient_blocked');assert.equal(socket.sends.length,0);
+});

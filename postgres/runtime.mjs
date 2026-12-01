@@ -1,5 +1,6 @@
 import {readFile,lstat} from 'node:fs/promises';
 import {createPostgresApp} from './server.mjs';
+import {HOMOLOG_ENV,homologTransportPolicy} from './homolog-policy.mjs';
 import {readVerifiedProtocol} from './connection-guard.mjs';
 import {postgresPoolOptions} from './database.mjs';
 
@@ -29,7 +30,7 @@ export async function postgresRuntimeConfig(env){
   // Validate before constructing the application; never log the input URL/key or filesystem errors.
   postgresPoolOptions({databaseUrl,max,ssl});
   if(!env.DATA_DIR&&!env.PERSISTENCE_KEY_BASE64)throw Error('MASTER_KEY_REQUIRED');
-  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,watchdogToken:env.WA_WATCHDOG_TOKEN,aiOptions:{enabled:env.WA_AI_ENABLED==='true',apiKey:env.OPEN_AI_KEY,model:env.OPENAI_DIAGNOSTIC_MODEL},guardOptions:{enabled:guardEnabled,autoRecover:guardAuto,baselineVersion,dataDir:env.DATA_DIR},transportOptions:waVersion?{waVersion}:{},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
+  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,watchdogToken:env.WA_WATCHDOG_TOKEN,aiOptions:{enabled:env.WA_AI_ENABLED==='true',apiKey:env.OPEN_AI_KEY,model:env.OPENAI_DIAGNOSTIC_MODEL},guardOptions:{enabled:guardEnabled,autoRecover:guardAuto,baselineVersion,dataDir:env.DATA_DIR},transportOptions:{...(waVersion?{waVersion}:{}),...(env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?homologTransportPolicy(env):{})},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
 }
 
 // Signals are registered before async startup. A signal during startup waits for the

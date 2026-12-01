@@ -26,7 +26,7 @@ function describeMessage(msg) {
 }
 
 
-export function createPostgresTransport(store,{ownership,socketFactory=makeWASocket,waVersion,retryDelay=2000,mediaBaseUrl,mediaDownloader=downloadMediaMessage,mediaRelay=createMediaRelay(),legacyStorage=()=>null,mediaLoader=mediaInput,onConnectionState=async()=>{},webhookSender=null,webhookRetryMs=1500,onWebhookFailure=async()=>{},now=Date.now}={}){
+export function createPostgresTransport(store,{ownership,socketFactory=makeWASocket,waVersion,retryDelay=2000,mediaBaseUrl,mediaDownloader=downloadMediaMessage,mediaRelay=createMediaRelay(),legacyStorage=()=>null,mediaLoader=mediaInput,onConnectionState=async()=>{},webhookSender=null,webhookRetryMs=1500,onWebhookFailure=async()=>{},allowRecipient=()=>true,allowWebhook=()=>true,now=Date.now}={}){
   if(!ownership?.assert||!ownership?.active||!ownership?.onLost)throw new Error('TRANSPORT_OWNERSHIP_REQUIRED');
   if(!ownership.active())throw new Error('TRANSPORT_OWNERSHIP_LOST');
   if(waVersion!==undefined&&(!Array.isArray(waVersion)||waVersion.length!==3||waVersion[0]!==2||waVersion[1]!==3000||!Number.isInteger(waVersion[2])||waVersion[2]<100000||waVersion[2]>2147483647))throw Error('INVALID_WHATSAPP_VERSION');
@@ -61,7 +61,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     if(requireOwner&&!row.owner_active)throw fail('owner_disabled','Proprietário bloqueado.');return row;
   }
   async function sendHook(e,url,payload){
-    if(!url||closed||!valid(e))return;
+    if(!url||closed||!valid(e))return;if(!allowWebhook(url))return;
     return deliverWebhook({url,payload,instanceId:e.id,valid:()=>!closed&&valid(e),sender:webhookSender,retryMs:webhookRetryMs,controllers,
       onFailure:async report=>{console.error('[webhook] '+JSON.stringify(report));await onWebhookFailure(report);}});
   }
@@ -191,6 +191,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
       let jid=row.recipient.includes('@')?row.recipient.replace('@c.us','@s.whatsapp.net'):`${row.recipient.replace(/^\+/,'')}@s.whatsapp.net`;
       let attempted=false;
       try{
+        if(!allowRecipient(jid))throw fail('test_recipient_blocked','Destinatário não autorizado em HOMOLOG.');
         let content={text:row.body};const payload=JSON.parse(row.payload||'{}');
         if(['image','audio','ptt','video','document','sticker'].includes(row.type)){
           const entry=mediaRelay.get(id,row.media_id);let bytes=entry?.bytes,mimetype=entry?.mimetype;
@@ -199,7 +200,8 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
           if(!bytes){await queue.finish(row,{status:'unsent',error:'Mídia temporária indisponível; reenvie pelo sistema cliente.'});continue;}
           if(row.type==='image')content={image:bytes,caption:row.body,mimetype};else if(row.type==='video')content={video:bytes,caption:row.body,mimetype};else if(row.type==='document')content={document:bytes,caption:row.body,mimetype,fileName:row.filename||'file'};else if(row.type==='sticker')content={sticker:bytes};else content={audio:bytes,mimetype,ptt:row.type==='ptt'};
         }else if(row.type==='link')content={text:row.body,linkPreview:null};else if(row.type==='location')content={location:{degreesLatitude:payload.lat,degreesLongitude:payload.lng,address:payload.address}};else if(row.type==='vcard')content={contacts:{displayName:'Contato',contacts:[{vcard:payload.vcard}]}};else if(row.type==='contact')content={contacts:{displayName:'Contatos',contacts:payload.contacts}};
-        jid=await canonicalRecipient(e,jid);
+        if(!allowRecipient(jid))throw fail('test_recipient_blocked','Destinatário não autorizado em HOMOLOG.');
+        jid=await canonicalRecipient(e,jid);if(!allowRecipient(jid))throw fail('test_recipient_blocked','Destinatário não autorizado em HOMOLOG.');
         if(closed||closing||!valid(e)||e.stopping||e.quarantined||e.status!=='authenticated'||!await queue.allowed(id)){await queue.releaseUnsent(row);return;}
         attempted=true;await e.socket.sendMessage(jid,content,{messageId:row.provider_id});await queue.finish(row);
         if(!e.webhooked.has(row.provider_id)){
@@ -233,8 +235,8 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     if(!key)throw Object.assign(new Error('msgId inválido ou indisponível.'),{status:400,code:'invalid_message_id'});
     return key;
   }
-  async function react(id,msgId,emoji){const e=await required(id),key=messageKey(e,msgId);await e.socket.sendMessage(key.remoteJid,{react:{text:emoji,key}});}
-  async function deleteMessage(id,msgId){const e=await required(id),key=messageKey(e,msgId);await e.socket.sendMessage(key.remoteJid,{delete:key});}
+  async function react(id,msgId,emoji){const e=await required(id),key=messageKey(e,msgId);if(!allowRecipient(key.remoteJid))throw fail('test_recipient_blocked','Destinatário não autorizado em HOMOLOG.');await e.socket.sendMessage(key.remoteJid,{react:{text:emoji,key}});}
+  async function deleteMessage(id,msgId){const e=await required(id),key=messageKey(e,msgId);if(!allowRecipient(key.remoteJid))throw fail('test_recipient_blocked','Destinatário não autorizado em HOMOLOG.');await e.socket.sendMessage(key.remoteJid,{delete:key});}
   async function operation(id,action,method,params){
     const e=await required(id),socket=e.socket;
     const contact=c=>({id:publicJid(c.id),name:c.name||c.notify||c.verifiedName||'',number:publicJid(c.id).split('@')[0],pushname:c.notify||'',isBusiness:Boolean(c.verifiedName),isGroup:c.id?.endsWith('@g.us')||false});
