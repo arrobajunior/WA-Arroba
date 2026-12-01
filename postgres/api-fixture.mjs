@@ -13,7 +13,7 @@ import {json} from './http.mjs';
 
 // HTTP/SQL integration harness with embedded PostgreSQL and fake WhatsApp/SMTP.
 // This is not a production server or a connection to a Railway database.
-export async function apiFixture(t,{mediaLoader,legacy=()=>null,transportOptions={}}={}){
+export async function apiFixture(t,{mediaLoader,legacy=()=>null,transportOptions={},releaseFlowFactory}={}){
   const f=await postgresFixture(),password='synthetic-password-long',hash=await passwordHash(password),tokens=new Map(),sockets=[],socketById=new Map(),hooks=[],mail=[];
   await f.db.run('UPDATE users SET password_hash=$1',[hash]);
   const other={id:'c'.repeat(24),name:'Other',email:'other@example.test',role:'user'};await f.db.run('INSERT INTO users(id,name,email,password_hash,role,created_at) VALUES($1,$2,$3,$4,$5,$6)',[other.id,other.name,other.email,hash,'user',new Date().toISOString()]);await f.db.run('UPDATE instances SET owner_id=$1 WHERE id=$2',[other.id,f.ids[1]]);
@@ -40,7 +40,7 @@ export async function apiFixture(t,{mediaLoader,legacy=()=>null,transportOptions
   });
   t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));await transport.close();await alerts.close();await f.close();});
   server.listen(0,'127.0.0.1');await once(server,'listening');base='http://127.0.0.1:'+server.address().port;
-  control=await createPostgresControlApi({store:f.store,origin:base,transport,alerts,relay,legacy});
+  control=await createPostgresControlApi({store:f.store,origin:base,transport,alerts,relay,legacy,releaseFlow:releaseFlowFactory?.({db:f.db,ownership})});
   compatibility=createPostgresCompatibilityApi({store:f.store,transport,relay,baseUrl:base,legacy,activity,...(mediaLoader?{mediaLoader}:{})});
   async function request(route,{method='GET',cookie,data,form,headers={}}={}){
     const res=await fetch(base+route,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(data!==undefined?{'Content-Type':'application/json'}:{}),...(route.startsWith('/api/')&&['POST','PATCH'].includes(method)?{'X-Requested-With':'wa-platform',Origin:base}:{}),...headers},body:form??(data===undefined?undefined:JSON.stringify(data))});

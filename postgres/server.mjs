@@ -7,6 +7,7 @@ import {acquirePostgresTransportOwnership} from './transport-ownership.mjs';
 import {createPostgresTransport} from './transport.mjs';
 import {createConnectionGuard} from './connection-guard.mjs';
 import {createAiCenter} from './ai-center.mjs';
+import {createReleaseFlow} from './release-flow.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
 import {createPostgresBranding} from './branding.mjs';
@@ -25,7 +26,7 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
   alertFactory=createPostgresConnectionAlerts,guardOptions={},aiOptions={},watchdogToken,transportOptions={},alertOptions={},mediaRelay=createMediaRelay(),mediaStorage=null}={}){
   let origin;
   try{const u=new URL(publicUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error();origin=u.origin;}catch{mediaRelay.close();throw Error('INVALID_PUBLIC_ORIGIN');}
-  let store,ownership,transport,alerts,guard,aiCenter,unsubscribe,stopPromise,pausePromise,phase='starting',inflight=0;
+  let store,ownership,transport,alerts,guard,aiCenter,releaseFlow,unsubscribe,stopPromise,pausePromise,phase='starting',inflight=0;
   let legacyStorage=mediaStorage;const legacy=()=>legacyStorage??=(process.env.S3_BUCKET?createMediaStorage():null);
   const waiters=new Set();
   const drained=()=>inflight?new Promise(resolve=>waiters.add(resolve)):Promise.resolve();
@@ -50,11 +51,12 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
     alerts=alertFactory(store,{...alertOptions,publicUrl:origin,appName:async()=>(await branding.read()).name,onConnectionEvent:activity.connectionState});
     const webhookNotices=new Map();
     transport=transportFactory(store,{...transportOptions,onSessionDiagnostic:async report=>{if(!ownership.active())return;await ownership.assert(store.db);await activity.record({action:"integration.session_warning",outcome:"observed",details:report});},onWebhookFailure:async report=>{const last=webhookNotices.get(report.instance_id);if(last&&Date.now()-last<300000)return;webhookNotices.set(report.instance_id,Date.now());await activity.record({action:"integration.webhook_failed",outcome:"failed",details:report});},ownership,mediaRelay,mediaBaseUrl:origin,legacyStorage:legacy,onConnectionState:alerts.stateChanged});
-    aiCenter=createAiCenter({...aiOptions,db:store.db,ownership});
+    releaseFlow=createReleaseFlow({db:store.db,ownership});
+    aiCenter=createAiCenter({...aiOptions,db:store.db,ownership,releaseFlow});
     if(guardOptions.enabled){guard=createConnectionGuard({...guardOptions,aiCenter,db:store.db,ownership,transport,publicUrl:origin});await guard.refreshPolicy();}
     unsubscribe=ownership.onLost(()=>{phase='failed';void guard?.close().catch(()=>{});void aiCenter?.close().catch(()=>{});void alerts.close().catch(()=>{});void transport.close().catch(()=>{});void pause().catch(()=>{});});
     await transport.recoverInterrupted();await alerts.recoverInterrupted();
-    const control=await createPostgresControlApi({store,origin,transport,alerts,guard,aiCenter,watchdogToken,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
+    const control=await createPostgresControlApi({store,origin,transport,alerts,guard,aiCenter,releaseFlow,watchdogToken,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
     const compatibility=createPostgresCompatibilityApi({store,transport,relay:mediaRelay,baseUrl:origin,legacy,activity});
     if(restoreConnections)await transport.restore();
     await alerts.start(transport.state);await ownership.assert(store.db);
