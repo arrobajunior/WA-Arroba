@@ -38,3 +38,7 @@ Variáveis: `WATCHDOG_TARGET` origemHTTPS do app, `WATCHDOG_ALERT_EMAIL` destina
 Testes locais cobrem limiar, falso positivo, espera da reconexão normal, evolução503→405, execução única/cooldown após reinício, canário falho, perda de ownership, desativação manual, pausa persistente, restriçãoadmin/CSRF, origem/tamanho da versão, cache privado e fila retida/liberada/cancelada sem logout. Monitor separado tem teste de deduplicação, backoff e recuperação. Tudo usa dados sintéticos. Não induzir queda coletiva real em produção para testar. Autenticação estável não comprova entrega/ACK, compatibilidade de todos os tipos de mídia ou recuperação de qualquer mudança futura do WhatsApp.
 
 Próximas fases: diagnosticar padrões adicionais, segundo canal de alerta, monitor em outro provedor e eventual agente de correção de código em ambiente isolado com revisão/testes. Isso não faz parte da primeira automação nem está habilitado por estes arquivos.
+
+## Estado da instalação em 01/12/2026
+
+Ativa em produção na revisão deda7afee702652d561da5433cd42bd7f5b2656f. App e monitor com deploySUCCESS; card/heartbeat/pausa auditada e sincronização do destinatário conferidos. Alertas seguem o cadastro da Administração Geral. A primeira ocorrência real da recuperação automática ainda deve ser acompanhada; não foi induzida queda em produção para ensaio. Detalhes no HISTORICO.md.
