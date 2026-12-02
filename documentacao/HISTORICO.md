@@ -411,3 +411,12 @@ A fila **de conferências técnicas** está operacional em HOMOLOG; a fila de re
 Próximo trabalho: isolamento de execução e ambiente descartável de candidatos sem credenciais do painel/publicador; coleta autêntica de ACK e recebimento; verificação independente de código/artefato e revisão efetivamente construída; publicação/rollback com decisão Master. O número exclusivo já está pareado. Não repetir a tarefa de simulação nem chamar OpenAI novamente sem necessidade: ela já comprova a ponte e a persistência. Não solicitar novamente autorização para a implantação desta mesma etapa já concluída; produção continua fora dessa autorização.
 
 Fonte observada: https://wa-homolog-homolog.up.railway.app/#general-admin → IA e homologação. O navegador ficou nessa área para revisão do usuário.
+
+
+## Isolamento de candidatos em preparação — 02/12/2026
+
+Preparados Dockerfile.candidate e workflow candidate-sandbox: execução não privilegiada, sem rede externa, sem credenciais/volumes do atendimento, raiz somente leitura, limites de CPU/memória/processos/tempo e saída. O candidato só pode modificar quatro arquivos permitidos; workflow, dependências e executor permanecem protegidos. Observador externo confere workflow imutável, revisão, branch e todas as etapas da tentativa mais recente; CI antigo ou autoteste do executor não aprova um candidato.
+
+Validação local inicial: 241 testes aprovados, zero falhas e um ensaio PostgreSQL/Docker opcional ignorado; após novos testes, 24 testes de automação e 3 limites de saída/tempo aprovados. Docker indisponível localmente: execução real do novo isolamento ainda será acompanhada no Actions. Isto não comprova entrega WhatsApp nem habilita publicação. AUTOMATION_ENABLED=false preservado; nenhum deploy, sessão, banco ou produção foi alterado nesta preparação.
+
+Arroba escolheu usar o mesmo número exclusivo de HOMOLOG (final9612) com outro pareamento e autorizou substituir a conexão atual se necessário. Essa autorização se limita ao teste; ainda não foi desligada a sessão existente, criado serviço peer ou gerado novo QR. Próximo: comprovar sandbox Docker no Actions; preparar pareamento independente e desafio real de ida/volta com evidências autenticadas; concluir verificador/artefato e publicador com aprovação Master. Não declarar automação completa.

@@ -1,0 +1,17 @@
+FROM node:24.21.0-bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system url."https://github.com/".insteadOf ssh://git@github.com/
+# Dependencies and this recipe are immutable relative to a candidate's parent.
+# No application module is executed during the build. No deployment variables are used.
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts && npm cache clean --force
+COPY --chown=node:node *.mjs ./
+COPY --chown=node:node postgres/ ./postgres/
+COPY --chown=node:node automation/ ./automation/
+COPY --chown=node:node scripts/ ./scripts/
+COPY --chown=node:node public/ ./public/
+COPY --chown=node:node .github/workflows/candidate-sandbox.yml ./.github/workflows/candidate-sandbox.yml
+USER node
+CMD ["node", "scripts/candidate-tests.mjs"]

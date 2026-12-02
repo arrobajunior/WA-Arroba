@@ -1,5 +1,5 @@
 import {REPOSITORY,EDITABLE,sha,jobId,validatePatch,hash,error} from './policy.mjs';
-import {createGithubCiObserver} from '../postgres/github-ci.mjs';
+import {createCandidateCiObserver} from './candidate-ci.mjs';
 export function createAutomationGithub({token,fetcher=fetch}={}){
  async function api(path,{method='GET',body,optional=false}={}){
   try{
@@ -31,5 +31,5 @@ export function createAutomationGithub({token,fetcher=fetch}={}){
   const tree=await api('git/trees/'+c.tree.sha+'?recursive=1');if(tree.truncated||!Array.isArray(tree.tree)||diff.files.some(f=>!tree.tree.some(e=>e.path===f.filename&&e.mode==='100644'&&e.type==='blob')))throw error('CANDIDATE_TREE_INVALID');
   return {candidate_sha:candidateSha,source_tree:c.tree.sha,files:diff.files.map(f=>f.filename)};
  }
- return {configured:Boolean(token),sources,candidate,verifyCandidate,commit,ci:({id,candidateSha})=>createGithubCiObserver({sourceSha:candidateSha,candidateId:id,fetcher}).read()};
+ return {configured:Boolean(token),sources,candidate,verifyCandidate,commit,ci:({id,candidateSha})=>createCandidateCiObserver({candidateSha,id,fetcher}).read()};
 }
