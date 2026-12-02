@@ -1,6 +1,18 @@
-# Executor e publicador — preparação, sem ativação
+# Executor e publicador — validação de acesso, sem reparos automáticos
 
-Checkpoint de 02/12/2026 na branch `preparacao/executor-ia`. Este diretório contém bibliotecas e testes; NÃO há serviço executor ou publicador operacional. Produção e HOMOLOG continuam nas versões anteriores.
+Atualização de 02/12/2026 na branch `preparacao/executor-ia`. O WA-Reparo recebe agora um bootstrap separado de validação de acesso. Ainda NÃO executa propostas, alterações, testes de WhatsApp ou publicações. O fluxo completo de executor/publicador permanece em preparação.
+
+## Fase atual: access-check
+
+`Dockerfile.repair` inclui somente módulos de contexto/validação, cliente de leitura, auditoria e HTTP mínimo. Não inclui engine de tarefas, planejador OpenAI, escritores GitHub ou publicador. `scripts/start-repair.mjs` exige projeto/ambiente/serviço exatos e `AUTOMATION_ENABLED=false`; recusa ativação prematura e credenciais de produção identificadas. O serviço recebe GITHUB_TOKEN e RAILWAY_HOMOLOG_TOKEN diretamente das variáveis cadastradas pelo usuário, sem expô-las nos relatórios.
+
+A cada inicialização e a cada15min confere autenticação GitHub e leitura da referência homolog/central-ia, descarta identidade do usuário e valida projectToken no Railway antes de consultar a revisão estável de WA-Homolog. Não testa permissão de escrita nem faz mutations. Relatórios registram códigos fixos, SHAs e IDs técnicos. A chave GitHub só sai para api.github.com; a chave Railway só para backboard.railway.com. TLS padrão e redirects recusados.
+
+`/health` verifica processo vivo; `/ready` responde200 somente após ambos os acessos aprovados,503 caso contrário. Não existe endpoint para receber jobs, aprovações, credenciais ou deploys. Nenhum domínio público é necessário nesta fase.
+
+Volume exclusivo `/app/data` guarda `access-audit.ndjson`, permissões0600, sincronização em disco e sequência encadeada por hashes. Registra mudanças e heartbeat diário; repetição idêntica é suprimida no histórico, sem interromper as conferências. Limite8MiB; corrupção/limite/falha de gravação interrompem o bootstrap em vez de apagar histórico. Isso é um diário operacional local, não substitui o futuro ledger PostgreSQL com roles e auditoria independente nem oferece imutabilidade contra um administrador do volume. Quando Railway inicia como root para preparar volume, o bootstrap ajusta apenas seus próprios arquivos e baixa para UID/GID1000 antes de abrir HTTP ou usar credenciais.
+
+Workflow repair-readiness.yml testa esta branch de preparação (não candidatos da IA), executa testes sintéticos e valida imagem real sem rede/credenciais em filesystem somente leitura, inclusive preparação de volume root e queda de privilégios. CI/deploy reais precisam ser conferidos antes de registrar como aprovados.
 
 ## Implementado e testado localmente
 
@@ -17,7 +29,7 @@ Checkpoint de 02/12/2026 na branch `preparacao/executor-ia`. Este diretório con
 
 O futuro executor precisará de credencial GitHub restrita a `arrobajunior/WA-Arroba` com Contents de leitura/escrita e Actions de leitura, além de token de projeto Railway exclusivo de HOMOLOG. O publicador separado precisará de token Railway exclusivo de PRODUCTION. Não cadastrar a credencial de produção no app nem no executor que prepara código.
 
-Os serviços separados, suas variáveis e suas credenciais ainda NÃO foram provisionados. Não enviar valores no chat, nos arquivos ou nos logs. A conexão GitHub/Railway deste chat também não é uma credencial disponível à aplicação em execução.
+WA-Reparo já foi criado vazio em HOMOLOG e o usuário informou ter cadastrado GITHUB_TOKEN e RAILWAY_HOMOLOG_TOKEN. O bootstrap deve validar as leituras antes de afirmar que funcionam. WA-Publicador, credencial de produção e schemas/roles de controle ainda não foram provisionados. Não enviar valores no chat, nos arquivos ou nos logs. A conexão GitHub/Railway deste chat também não é uma credencial disponível à aplicação em execução.
 
 ## Falta antes de habilitar
 
@@ -29,4 +41,4 @@ Os serviços separados, suas variáveis e suas credenciais ainda NÃO foram prov
 6. Revisar a promoção de código: o manifesto atual identifica commit e árvore Git. Railway reconstrói a imagem dessa revisão; o digest não identifica uma imagem binária imutável. Não confundir com o ZIP de evidências do CI.
 7. Atualizações de bibliotecas/package.json não pertencem à allowlist atual. Exigem receita confiável ou revisão humana; não prometer correção automática de toda mudança do WhatsApp.
 
-Rodar `npm run test:automation` e `node --test postgres/github-ci.test.mjs`. Testes locais não substituem CI completo nem homologação com WhatsApp real. Nenhum Dockerfile ou entrypoint importa este diretório no checkpoint.
+Rodar `npm run test:automation` e `node --test postgres/github-ci.test.mjs`. Testes locais não substituem CI/Docker nem homologação com WhatsApp real. O Dockerfile.repair importa somente o bootstrap de leitura; os outros Dockerfiles/entrypoints continuam sem importar o executor.

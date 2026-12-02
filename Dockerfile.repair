@@ -1,0 +1,12 @@
+FROM node:24.21.0-bookworm-slim
+ENV NODE_ENV=production PORT=3210
+WORKDIR /app
+# Only reviewed read-only bootstrap modules enter this image. No npm install, shell runner,
+# model tools, repair planner, repository writer or publisher is present.
+COPY --chown=node:node automation/policy.mjs automation/access-check.mjs automation/access-journal.mjs automation/access-runtime.mjs ./automation/
+COPY --chown=node:node scripts/start-repair.mjs ./scripts/start-repair.mjs
+RUN mkdir /app/data && chown node:node /app/data && chmod 700 /app/data
+USER node
+EXPOSE 3210
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "scripts/start-repair.mjs"]

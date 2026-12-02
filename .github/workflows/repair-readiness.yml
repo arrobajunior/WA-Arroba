@@ -1,0 +1,97 @@
+name: Repair service access bootstrap
+on:
+  push:
+    branches: [preparacao/executor-ia]
+    paths: ['automation/**', 'postgres/github-ci*', 'Dockerfile.repair', 'railway.repair.json', 'scripts/start-repair.mjs', 'package*.json', '.github/workflows/repair-readiness.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: repair-access-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  access-bootstrap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - name: Install locked synthetic test dependencies
+        run: |
+          git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+          npm ci --ignore-scripts
+      - name: Access and durable automation tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/repair-evidence"
+          npm run test:automation 2>&1 | tee "$RUNNER_TEMP/repair-evidence/automation-tests.txt"
+          node --test postgres/github-ci.test.mjs 2>&1 | tee "$RUNNER_TEMP/repair-evidence/ci-observer-tests.txt"
+      - name: Build minimal read-only bootstrap image
+        run: docker build -f Dockerfile.repair -t wa-repair:ci .
+      - name: Refuse missing context and premature activation
+        run: |
+          set -euo pipefail
+          if docker run --rm --network none wa-repair:ci; then exit 1; fi
+          if docker run --rm --network none \
+            -e RAILWAY_PROJECT_ID=aaa52ca9-db93-4190-8841-62ce4971395c \
+            -e RAILWAY_ENVIRONMENT_ID=a85be781-cc85-4f7d-91f5-da9d00c7c417 \
+            -e RAILWAY_SERVICE_ID=f8ab18bf-7f27-41f8-899e-0abaf73e428e \
+            -e AUTOMATION_ENABLED=true wa-repair:ci; then exit 1; fi
+      - name: Run nonroot without network or real credentials
+        run: |
+          set -euo pipefail
+          docker run -d --name wa-repair-ci --network none --read-only \
+            --tmpfs /app/data:uid=1000,gid=1000,mode=0700 \
+            -e RAILWAY_PROJECT_ID=aaa52ca9-db93-4190-8841-62ce4971395c \
+            -e RAILWAY_ENVIRONMENT_ID=a85be781-cc85-4f7d-91f5-da9d00c7c417 \
+            -e RAILWAY_SERVICE_ID=f8ab18bf-7f27-41f8-899e-0abaf73e428e \
+            -e AUTOMATION_ENABLED=false wa-repair:ci
+          docker exec wa-repair-ci node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import {existsSync,statSync,readFileSync} from "node:fs";
+            for(let i=0;i<20;i++){try{if((await fetch("http://127.0.0.1:3210/health")).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+            assert.equal(process.getuid(),1000);
+            assert.equal((await fetch("http://127.0.0.1:3210/health")).status,200);
+            assert.equal((await fetch("http://127.0.0.1:3210/ready")).status,503);
+            assert.equal((await fetch("http://127.0.0.1:3210/deploy",{method:"POST"})).status,404);
+            for(const f of ["engine.mjs","github.mjs","railway.mjs","repair.mjs"]){assert.equal(existsSync("/app/automation/"+f),false);}
+            assert.equal(statSync("/app/data/access-audit.ndjson").mode&0o777,0o600);
+            const lines=readFileSync("/app/data/access-audit.ndjson","utf8").trim().split("\n").map(JSON.parse);
+            assert.equal(lines.at(-1).report.github.code,"GITHUB_TOKEN_MISSING");
+            assert.equal(lines.at(-1).report.railway.code,"RAILWAY_TOKEN_MISSING");
+            console.log("Isolated image bootstrap verified");
+          '
+          docker logs wa-repair-ci > "$RUNNER_TEMP/repair-evidence/image-access-check.txt" 2>&1
+      - name: Prepare root-owned volume and drop privileges before access checks
+        run: |
+          set -euo pipefail
+          docker run -d --name wa-repair-root-ci --user 0 --network none --read-only \
+            --tmpfs /app/data:uid=0,gid=0,mode=0700 \
+            -e RAILWAY_PROJECT_ID=aaa52ca9-db93-4190-8841-62ce4971395c \
+            -e RAILWAY_ENVIRONMENT_ID=a85be781-cc85-4f7d-91f5-da9d00c7c417 \
+            -e RAILWAY_SERVICE_ID=f8ab18bf-7f27-41f8-899e-0abaf73e428e \
+            -e AUTOMATION_ENABLED=false wa-repair:ci
+          docker exec --user 1000 wa-repair-root-ci node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import {readFileSync} from "node:fs";
+            for(let i=0;i<20;i++){try{if((await fetch("http://127.0.0.1:3210/health")).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+            assert.equal((await fetch("http://127.0.0.1:3210/health")).status,200);
+            const uid=readFileSync("/proc/1/status","utf8").split("\n").find(l=>l.startsWith("Uid:"));
+            assert.deepEqual(uid.split(/\s+/).slice(1),["1000","1000","1000","1000"]);
+          '
+      - name: Clean synthetic bootstrap
+        if: always()
+        run: docker rm -f wa-repair-ci wa-repair-root-ci || true
+      - name: Preserve synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: repair-bootstrap-evidence
+          path: ${{ runner.temp }}/repair-evidence/
+          retention-days: 7
+          if-no-files-found: ignore
