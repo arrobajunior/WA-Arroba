@@ -4,7 +4,7 @@ Atualizado em 02/12/2026 (horários de Brasília). Leia este arquivo, README.md,
 
 ## Ponto de retomada mais recente
 
-Fila de conferências e painel preparados, CIs46937340260(painel35b644ce...)e46937369183(worker c920c441...)aprovados. Integração nova NÃO implantada: patchHOMOLOGfc63d74a-62dd-45af-a22a-641b4a793a88 com12mudanças apenasWA-Homolog/WA-Reparo aguardando aprovação explícita desse conjunto após bloqueio da revisão automática. Segredo da ponte jástaged nosdoislados: não ler/regenerar. REPAIR_INSPECTIONS_ENABLED=true pendente; AUTOMATION_ENABLED=false mantido. WA-Reparo antigo continuaonline comleituraGitHub/Railway aprovada; produção/banco intactos. Próximo: aprovação dosdoisserviços, deploy e tarefa deconferência do diagnóstico sintético existente. Detalhes eprovas no último registro.
+**Fila de conferências operando em HOMOLOG.** Implantação conjunta autorizada explicitamente e concluída: painel `762663cb-ccc2-411f-b5bb-ef5db19e1a46`, worker `e697e942-40a9-4535-966d-4fff3b3e1235`, ambos SUCCESS. Tarefa sintética `890a40773415931625a88565` criada às15:25:17 e concluída pelo worker às15:26:14 de02/12/2026 (Brasília), com histórico persistido e acessos confirmados. Estado blocked correto: correção de código/WhatsApp/verificador/publicador ainda pendentes. `AUTOMATION_ENABLED=false`; produção intacta. Não pedir novas chaves, repetir essa simulação ou solicitar novamente autorização desse deploy já realizado. Próximo: isolamento de candidatos e evidências reais, com verificador/publicador independentes. Detalhes, SHAs e provas no último registro.
 
 ## Última validação comprovada do painel HOMOLOG
 
@@ -141,3 +141,37 @@ accept-deploy bloqueado pela revisão automática: o pedido geral «legal, de an
 Estado confirmado após o bloqueio: WA-Homolog ainda5b33f20f-6c86-46f8-95c8-b75964749c4b; WA-Reparo ainda04e12d66-7934-4eff-99f4-51cb082127ca; DB7fd74390-3925-45fb-a6b2-4d333d92c661,zero mudanças. Código/segredo/flags novos ainda staged, não implantados. Teste real pendente: painel mostra nova fila,worker envia relatórioassinado, enfileirar apenas diagnóstico sintético existente54e85a11719ca9e68d8d1cf3 (sem novaOpenAI), verificar queued→checking→blocked com autoria/horários e bloqueios corretos. Não declarar envioWhatsApp/testesreais/correção/produção aprovados. Preservar número de teste pareado e toda persistência.
 
 Notas para continuidade: arquivos locais inspection-ui-check.mjs e/tmp/wa-queue-tree.json são apenas harness/intermediário, não publicar; printsvalidados em390/680/1440 comPGsintético. A fila atual é sóconferência deacesso; reparação completa ainda depende de sandbox,candidato,testesWhatsApp e verificador/publicador independentes. Fonte/pin versusmetadatadeploy precisam continuar sendo confrontados antes de qualquer promoção.
+
+
+### Fila implantada e conferência real concluída — 02/12/2026, 15:26 (Brasília)
+
+O usuário respondeu **“autorizo”** à implantação conjunta de WA-Homolog e WA-Reparo. O bloqueio anterior desta etapa foi resolvido por essa autorização explícita. O patch `fc63d74a-62dd-45af-a22a-641b4a793a88` foi reconferido (12 mudanças, somente os dois serviços) e aplicado com accept-deploy. Não houve contorno da revisão.
+
+- **WA-Homolog:** deploy `762663cb-ccc2-411f-b5bb-ef5db19e1a46`, SUCCESS, uma réplica online. Revisão informada: `bc3ba9e14d05ee1835ee44c208b3025fcae4b9db`.
+- **WA-Reparo:** deploy `e697e942-40a9-4535-966d-4fff3b3e1235`, SUCCESS, uma réplica online. Revisão informada: `47192a9d3c4bc95a37862646d3fff1fd27ff1240`.
+- **Banco HOMOLOG:** mesmo deploy `7fd74390-3925-45fb-a6b2-4d333d92c661`; nenhum schema, volume ou credencial de banco alterado. Sem trabalho staged/applying pendente.
+- **Produção:** novamente conferida, permanece em `971135dff273060dbaab8124231a782b25a50c44`, deploy `4963ee6a-ce0b-45e4-86be-48dff1d0a116` SUCCESS.
+
+Os SHAs informados pelos deploys são filhos documentais dos SHAs testados nos CIs 46937340260 (painel `35b644ceca1c0d3c4a49cc53ac55d6fcc67ee2cc`) e 46937369183 (worker `c920c441729f58f664bee5fd3e1a2d0ac41135a5`). Os commits filhos foram consultados: alteram somente README/HISTORICO/ROADMAP/CONTINUIDADE, preservando o código aprovado. O painel identifica a revisão informada pelo runtime; ainda não foi feita uma consulta de CI para esse SHA documental. Não marcar evidências finais como aprovadas nem ignorar a divergência de revisão antes de uma futura publicação.
+
+#### Prova da integração
+
+No painel real, com a sessão administrativa já existente, Administração Geral → IA e homologação mostrou fila habilitada e relatório assinado do worker registrado às **15:25:14**, com os dois acessos aceitos. Foi usado o diagnóstico sintético já existente `54e85a11719ca9e68d8d1cf3`, sem clicar em “Testar diagnóstico” e sem nova chamada OpenAI.
+
+Tarefa criada: `890a40773415931625a88565`. Eventos persistidos e observados na UI:
+
+1. Registro 28, `repair.task_queued`, **15:25:17.229**, autoria **Arroba · HOMOLOG**.
+2. Registro 29, `repair.task_claimed`, **15:26:14.089**, autoria **WA-Reparo**, revisão do worker vinculada ao claim.
+3. Registro 30, `repair.task_completed`, **15:26:14.948**, autoria **WA-Reparo**, relatório `ok=true`, `GITHUB_AUTH_READ_OK` e `RAILWAY_HOMOLOG_READ_OK`. A revisão de WA-Homolog e seu deployment ID corresponderam ao novo deploy acima.
+
+O estado terminal permaneceu **blocked**, apresentado como **“Acessos conferidos · correção ainda pendente”**, com os quatro bloqueios: isolamento de alterações, teste real de envio/recebimento, verificador independente e publicador com aprovação Master. Não foi gerado release.verified, aprovação de produção ou correção fictícia. Claim IDs, assinatura e segredo não aparecem no histórico público da tarefa.
+
+Após navegar para Visão geral e voltar, o resultado e os eventos permaneceram. Visão geral confirmou **uma instância exclusiva, uma conectada, zero envios e zero mensagens na fila**; contador histórico permaneceu em um. Não consultar conteúdo da mensagem nem tratar esse contador como prova de ACK/recebimento. A sessão de teste foi preservada após o deploy. Não houve envio WhatsApp por este agente.
+
+#### Continuidade
+
+A fila **de conferências técnicas** está operacional em HOMOLOG; a fila de reparação de código completa ainda não está. `REPAIR_INSPECTIONS_ENABLED=true` nos dois serviços, segredo da ponte já configurado e validado: **não ler, regenerar ou pedir novas chaves**. `AUTOMATION_ENABLED=false` continua obrigatório; a imagem do worker não contém o planejador/escritor/publicador.
+
+Próximo trabalho: isolamento de execução e ambiente descartável de candidatos sem credenciais do painel/publicador; coleta autêntica de ACK e recebimento; verificação independente de código/artefato e revisão efetivamente construída; publicação/rollback com decisão Master. O número exclusivo já está pareado. Não repetir a tarefa de simulação nem chamar OpenAI novamente sem necessidade: ela já comprova a ponte e a persistência. Não solicitar novamente autorização para a implantação desta mesma etapa já concluída; produção continua fora dessa autorização.
+
+Fonte observada: https://wa-homolog-homolog.up.railway.app/#general-admin → IA e homologação. O navegador ficou nessa área para revisão do usuário.
