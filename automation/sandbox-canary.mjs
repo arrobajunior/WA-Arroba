@@ -12,3 +12,4 @@ export async function verifySandbox(){
  return {uid:1000,no_new_privileges:true,capabilities_dropped:true,network:'none',root_filesystem:'read_only',host_mounts:false,credential_environment:false};
 }
 if(import.meta.url==='file://'+process.argv[1])verifySandbox().then(report=>process.stdout.write(JSON.stringify(report)+'\n')).catch(()=>{process.stderr.write('SANDBOX_RESTRICTIONS_FAILED\n');process.exitCode=1;});
+// Qualification run checks container restrictions before executing synthetic tests.
