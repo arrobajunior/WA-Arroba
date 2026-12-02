@@ -23,7 +23,7 @@ export function createGithubCiObserver({sourceSha,fetcher=fetch,now=Date.now,cac
    if(!Array.isArray(jobs.jobs)||!Number.isSafeInteger(jobs.total_count)||jobs.total_count>20||jobs.jobs.length!==jobs.total_count)throw Error('CI_UNAVAILABLE');
    const candidates=jobs.jobs.filter(j=>j.name==='synthetic-rehearsal'&&j.run_id===run.id&&j.head_sha===sourceSha);if(candidates.length>1)throw Error('CI_UNAVAILABLE');const job=candidates[0];
    if(job&&!Array.isArray(job.steps))throw Error('CI_UNAVAILABLE');
-   const checks=required.map(name=>{const steps=(job?.steps||[]).filter(s=>s.name===name);const step=steps.length===1?steps[0]:null;return {name,state:step?.status==='completed'?(step.conclusion==='success'?'passed':'failed'):run.status==='completed'?'missing':'pending'};});
+   const checks=required.map(name=>{const steps=(job?.steps||[]).filter(s=>s.name===name);const step=steps.length===1?steps[0]:null;return {name,state:step?.status==='completed'?(step.conclusion==='success'?'passed':step.conclusion==='skipped'?'skipped':'failed'):run.status==='completed'?'missing':'pending'};});
    const passed=run.status==='completed'&&run.conclusion==='success'&&job?.status==='completed'&&job?.conclusion==='success'&&checks.every(c=>c.state==='passed');
    return {...base,status:run.status,conclusion:run.conclusion,run_id:run.id,attempt:run.run_attempt,url:'https://github.com/'+repo+'/actions/runs/'+run.id,checks,ci_passed:passed};
   }catch{return {...base,status:'unavailable',checks:[]};}

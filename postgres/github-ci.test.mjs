@@ -20,7 +20,7 @@ test('fork, different revision/event/workflow/branch and malformed identifiers c
  for(const patch of [{head_sha:'b'.repeat(40)},{event:'pull_request'},{path:'.github/workflows/other.yml'},{head_branch:'main'},{head_repository:{full_name:'other/repo'}},{repository:{full_name:'other/repo'}},{id:'123'},{run_attempt:0}]){const f=fixture({runs:[{...run(),...patch}]}),r=await createGithubCiObserver({sourceSha:sha,fetcher:f.fetcher}).read();assert.equal(r.ci_passed,false);assert.equal(r.status,'not_found');assert.equal(f.calls.length,1);}
 });
 test('missing, skipped or duplicate steps, failed job/run and incomplete pagination never pass CI',async()=>{
- const altered=job();altered.steps[0].conclusion='skipped';
+ const altered=job();altered.steps[0].conclusion='skipped';const skipped=await createGithubCiObserver({sourceSha:sha,fetcher:fixture({jobs:[altered]}).fetcher}).read();assert.equal(skipped.checks[0].state,'skipped');
  for(const options of [{jobs:[]},{jobs:[{...job(),steps:job().steps.slice(1)}]},{jobs:[altered]},{jobs:[{...job(),steps:[...job().steps,job().steps[0]]}]},{jobs:[{...job(),conclusion:'failure'}]},{runs:[{...run(),conclusion:'failure'}]},{jobs:[job(),job()]},{count:21}]){const f=fixture(options),r=await createGithubCiObserver({sourceSha:sha,fetcher:f.fetcher}).read();assert.equal(r.ci_passed,false);}
  const f=fixture({runs:[{...run(),status:'queued',conclusion:null}],jobs:[]});const pending=await createGithubCiObserver({sourceSha:sha,fetcher:f.fetcher}).read();assert.equal(pending.status,'queued');assert.ok(pending.checks.every(c=>c.state==='pending'));
 });
