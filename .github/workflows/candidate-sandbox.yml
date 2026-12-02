@@ -2,7 +2,7 @@ name: Isolated candidate tests
 on:
   push:
     branches: [preparacao/executor-ia, 'automation/candidate/**']
-    paths: ['**/*.mjs', 'Dockerfile.candidate', 'package*.json', 'public/**', 'scripts/run-candidate-container*.py', '.github/workflows/candidate-sandbox.yml']
+    paths: ['**/*.mjs', 'Dockerfile.candidate', 'Dockerfile.candidate.dockerignore', 'package*.json', 'public/**', 'scripts/run-candidate-container*.py', '.github/workflows/candidate-sandbox.yml']
 permissions:
   contents: read
 concurrency:
