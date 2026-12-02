@@ -8,6 +8,7 @@ import {createPostgresTransport} from './transport.mjs';
 import {createConnectionGuard} from './connection-guard.mjs';
 import {createAiCenter} from './ai-center.mjs';
 import {createReleaseFlow} from './release-flow.mjs';
+import {createGithubCiObserver} from './github-ci.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
 import {createPostgresBranding} from './branding.mjs';
@@ -23,7 +24,7 @@ const fail=(status,code)=>Object.assign(new Error(code),{status,code});
 // No backend selection, schema creation, bootstrap admin, or automatic deployment here.
 export async function createPostgresApp({publicUrl,storeOptions={},restoreConnections=true,perOwnerLimit=50,publicDir=root,
   openStore=openPostgresStore,acquireOwnership=acquirePostgresTransportOwnership,transportFactory=createPostgresTransport,
-  alertFactory=createPostgresConnectionAlerts,guardOptions={},aiOptions={},watchdogToken,transportOptions={},alertOptions={},mediaRelay=createMediaRelay(),mediaStorage=null}={}){
+  alertFactory=createPostgresConnectionAlerts,guardOptions={},aiOptions={},ciOptions={},watchdogToken,transportOptions={},alertOptions={},mediaRelay=createMediaRelay(),mediaStorage=null}={}){
   let origin;
   try{const u=new URL(publicUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error();origin=u.origin;}catch{mediaRelay.close();throw Error('INVALID_PUBLIC_ORIGIN');}
   let store,ownership,transport,alerts,guard,aiCenter,releaseFlow,unsubscribe,stopPromise,pausePromise,phase='starting',inflight=0;
@@ -51,7 +52,7 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
     alerts=alertFactory(store,{...alertOptions,publicUrl:origin,appName:async()=>(await branding.read()).name,onConnectionEvent:activity.connectionState});
     const webhookNotices=new Map();
     transport=transportFactory(store,{...transportOptions,onSessionDiagnostic:async report=>{if(!ownership.active())return;await ownership.assert(store.db);await activity.record({action:"integration.session_warning",outcome:"observed",details:report});},onWebhookFailure:async report=>{const last=webhookNotices.get(report.instance_id);if(last&&Date.now()-last<300000)return;webhookNotices.set(report.instance_id,Date.now());await activity.record({action:"integration.webhook_failed",outcome:"failed",details:report});},ownership,mediaRelay,mediaBaseUrl:origin,legacyStorage:legacy,onConnectionState:alerts.stateChanged});
-    releaseFlow=createReleaseFlow({db:store.db,ownership});
+    releaseFlow=createReleaseFlow({db:store.db,ownership,ciObserver:createGithubCiObserver(ciOptions)});
     aiCenter=createAiCenter({...aiOptions,db:store.db,ownership,releaseFlow});
     if(guardOptions.enabled){guard=createConnectionGuard({...guardOptions,aiCenter,db:store.db,ownership,transport,publicUrl:origin});await guard.refreshPolicy();}
     unsubscribe=ownership.onLost(()=>{phase='failed';void guard?.close().catch(()=>{});void aiCenter?.close().catch(()=>{});void alerts.close().catch(()=>{});void transport.close().catch(()=>{});void pause().catch(()=>{});});

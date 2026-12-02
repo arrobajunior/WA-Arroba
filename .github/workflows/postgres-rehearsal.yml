@@ -1,7 +1,15 @@
 name: PostgreSQL isolated rehearsal
 on:
   push:
-    branches: [preparacao/postgresql]
+    branches: [preparacao/postgresql, homolog/central-ia]
+    paths:
+      - '**/*.mjs'
+      - 'public/**'
+      - 'postgres/**'
+      - 'scripts/**'
+      - 'Dockerfile*'
+      - 'package*.json'
+      - '.github/workflows/postgres-rehearsal.yml' 
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,8 +18,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.21.0
           cache: npm
@@ -21,8 +31,10 @@ jobs:
           npm ci --ignore-scripts
       - name: Existing and embedded tests
         run: |
-          npm test
-          npm run test:postgres
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wa-ci-evidence"
+          npm test 2>&1 | tee "$RUNNER_TEMP/wa-ci-evidence/legacy-tests.txt"
+          npm run test:postgres 2>&1 | tee "$RUNNER_TEMP/wa-ci-evidence/postgres-tests.txt"
       - name: Build separate PostgreSQL image
         run: docker build -f Dockerfile.postgres -t wa-postgres:rehearsal .
       - name: Image refuses implicit activation
@@ -33,6 +45,18 @@ jobs:
           set -e
           test "$result" = 1
           grep -q 'Falha no serviço' "$RUNNER_TEMP/image-check.log"
+      - name: Build isolated HOMOLOG image
+        if: github.ref == 'refs/heads/homolog/central-ia'
+        run: docker build -f Dockerfile.homolog --iidfile "$RUNNER_TEMP/wa-ci-evidence/homolog-image-id.txt" -t wa-homolog:ci .
+      - name: HOMOLOG image refuses missing isolated context
+        if: github.ref == 'refs/heads/homolog/central-ia'
+        run: |
+          set +e
+          docker run --rm --network none --read-only --tmpfs /app/data:uid=1000,gid=1000,mode=0700 wa-homolog:ci > "$RUNNER_TEMP/wa-ci-evidence/homolog-guard.txt" 2>&1
+          result=$?
+          set -e
+          test "$result" = 1
+          grep -q 'Inicialização recusada' "$RUNNER_TEMP/wa-ci-evidence/homolog-guard.txt"
       - name: Start disposable PostgreSQL with verified TLS
         run: |
           mkdir -p "$RUNNER_TEMP/wa-tls"
@@ -55,3 +79,11 @@ jobs:
       - name: Clean disposable container
         if: always()
         run: docker rm -f wa-runtime-ci-test wa-pg-ci-test || true
+      - name: Save bounded synthetic test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: homolog-ci-evidence
+          path: ${{ runner.temp }}/wa-ci-evidence/
+          retention-days: 7
+          if-no-files-found: ignore

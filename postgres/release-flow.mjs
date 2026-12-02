@@ -7,7 +7,7 @@ const checks=['unit','isolated_boot','whatsapp_send_ack','whatsapp_receive'];
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{24}$/.test(id);
 // Evidence is admitted only by an injected trusted verifier. No HTTP endpoint accepts CI reports.
 // This module records authorization; it never executes a command or deploys a service.
-export function createReleaseFlow({db,ownership,now=Date.now,verifyEvidence=null,publisherReady=false}={}){
+export function createReleaseFlow({db,ownership,now=Date.now,verifyEvidence=null,publisherReady=false,ciObserver=null}={}){
  const activity=createPostgresInstanceActivity(db,{now});
  const capabilities={verification_ready:typeof verifyEvidence==='function',publishing_ready:publisherReady===true};
  const event=(action,id,details,actor)=>activity.record({action:'release.'+action,request_id:id,details,...(actor?{actor:activity.userActor(actor),source:'panel'}:{})});
@@ -59,9 +59,21 @@ export function createReleaseFlow({db,ownership,now=Date.now,verifyEvidence=null
    return read(id,tx);
   });
  }
+ async function observeCi(actor){
+  admin(actor);if(!ciObserver?.configured)throw fail(409,'ci_not_configured');
+  const report=await ciObserver.read();
+  // An observation cannot fill the final verification manifest or authorize publication.
+  const fingerprint=hash(report);
+  return locked(async tx=>{
+   const prior=await tx.get("SELECT id FROM instance_activity WHERE action='ci.observed' AND details::jsonb->>'fingerprint'=$1 LIMIT 1",[fingerprint]);
+   if(!prior)await activity.record({action:'ci.observed',actor:activity.userActor(actor),source:'panel',details:{fingerprint,report}});
+   return report;
+  });
+ }
  async function list(){
   const rows=await db.all("SELECT request_id FROM instance_activity WHERE action='release.proposed' ORDER BY id DESC LIMIT 20");
-  const proposals=[];for(const r of rows)proposals.push(await read(r.request_id));return {...capabilities,proposals};
+  const proposals=[];for(const r of rows)proposals.push(await read(r.request_id));const last=ciObserver?.configured?await db.get("SELECT details FROM instance_activity WHERE action='ci.observed' AND details::jsonb->'report'->>'candidate_sha'=$1 ORDER BY id DESC LIMIT 1",[ciObserver.sourceSha]):null;
+  return {...capabilities,ci_observer_ready:Boolean(ciObserver?.configured),candidate_sha:ciObserver?.sourceSha||null,ci:last?JSON.parse(last.details).report:null,proposals};
  }
- return {propose,recordVerification,decide,list};
+ return {propose,recordVerification,decide,observeCi,list};
 }

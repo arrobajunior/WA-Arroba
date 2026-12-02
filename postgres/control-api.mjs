@@ -24,7 +24,7 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
   return async function handle(req,res){
     const path=(req.url||'/').split('?')[0],userMatch=path.match(/^\/api\/users\/([a-f0-9]{24})$/),instanceMatch=path.match(/^\/api\/instances\/([a-f0-9]{8})(?:\/(token|activity|credential-access|messages|qr|connect|disconnect|lifecycle))?$/),incidentMatch=path.match(/^\/api\/general-admin\/incidents\/(\d+)$/),assetMatch=path.match(/^\/brand-assets\/(positive|negative|favicon)\.png$/);
     const proposalMatch=path.match(/^\/api\/general-admin\/ai\/proposals\/([a-f0-9]{24})\/decision$/);
-    const known=['/api/watchdog/settings','/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard','/api/general-admin/ai','/api/general-admin/ai/test','/api/general-admin/ai/proposals'].includes(path)||proposalMatch||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
+    const known=['/api/watchdog/settings','/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard','/api/general-admin/ai','/api/general-admin/ai/test','/api/general-admin/ai/proposals','/api/general-admin/ai/ci'].includes(path)||proposalMatch||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
     if(!known)return false;
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
     try{
@@ -47,12 +47,13 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
       }
       const actor=await accounts.current(token);if(!actor)throw fail(401,'unauthorized','Faça login para continuar.');
       const metadata={peer_ip:req.socket.remoteAddress||''};
-      if(path==='/api/general-admin/ai/proposals'||proposalMatch){
+      if(path==='/api/general-admin/ai/proposals'||path==='/api/general-admin/ai/ci'||proposalMatch){
         if(actor.role!=='admin')throw fail(403,'forbidden','Acesso administrativo necessário.');
         if(!releaseFlow)throw fail(503,'release_unavailable','Fluxo de homologação indisponível.');
         if(method!=='POST')throw fail(405,'method_not_allowed','Método não permitido.');
         const input=await body(req);
-        if(proposalMatch){keys(input,['decision','manifest_hash']);json(res,200,{proposal:await releaseFlow.decide(proposalMatch[1],input,actor)});}
+        if(path==='/api/general-admin/ai/ci'){keys(input,[]);json(res,200,{ci:await releaseFlow.observeCi(actor)});}
+        else if(proposalMatch){keys(input,['decision','manifest_hash']);json(res,200,{proposal:await releaseFlow.decide(proposalMatch[1],input,actor)});}
         else {keys(input,['diagnosis_id']);json(res,201,{proposal:await releaseFlow.propose(input.diagnosis_id,actor)});}
         return true;
       }
