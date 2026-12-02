@@ -6,6 +6,11 @@ import {spawn} from 'node:child_process';
 import {postgresRuntimeConfig,runPostgresRuntime} from './runtime.mjs';
 const env={PG_RUNTIME_ENABLED:'true',DATABASE_URL:'postgres://synthetic:secret@localhost/test',PUBLIC_URL:'http://localhost:3210',DATA_DIR:'/synthetic/key'};
 const logger=()=>({messages:[],info(value){this.messages.push(value);},error(value){this.messages.push(value);}});
+test('inspection bridge cannot be enabled outside exact HOMOLOG context or without its own secret',async()=>{
+ const cfg={...env,REPAIR_INSPECTIONS_ENABLED:'true',REPAIR_BRIDGE_SECRET:'a'.repeat(64),PUBLIC_URL:'https://wa-homolog-homolog.up.railway.app',DATA_DIR:'/app/data',RAILWAY_ENVIRONMENT_ID:'a85be781-cc85-4f7d-91f5-da9d00c7c417',RAILWAY_SERVICE_ID:'7648aac8-b2b6-4411-8e15-5bb79b894a2b',WA_RUNTIME_MODE:'homolog'};
+ assert.equal((await postgresRuntimeConfig(cfg)).options.inspectionOptions.enabled,true);
+ for(const patch of [{RAILWAY_ENVIRONMENT_ID:'production'},{RAILWAY_SERVICE_ID:'other'},{WA_RUNTIME_MODE:'production'},{REPAIR_BRIDGE_SECRET:undefined},{PUBLIC_URL:'https://other.invalid'},{REPAIR_INSPECTIONS_ENABLED:'yes'}])await assert.rejects(postgresRuntimeConfig({...cfg,...patch}));
+});
 function fake(){const server=new EventEmitter();let closes=0;server.listen=()=>queueMicrotask(()=>server.emit('listening'));server.shutdown=async()=>{closes++;};server.readiness=()=>true;return {server,closes:()=>closes};}
 test('runtime requires explicit activation and validates TLS, origin, limits and key without enabling restoration by default',async()=>{
  await assert.rejects(postgresRuntimeConfig({...env,PG_RUNTIME_ENABLED:undefined}),/NOT_ENABLED/);
