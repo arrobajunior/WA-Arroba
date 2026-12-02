@@ -23,7 +23,7 @@ Workflow `.github/workflows/postgres-rehearsal.yml` inclui homolog/central-ia e 
 O painel consulta a API pública GitHub com repositório/workflow/branch/revisão/tentativa fixados e cache2min. Consulta administrativa tem sessão/Host/CSRF/corpo vazio, sem aceitar URLs ou resultados do navegador. Observação de CI NÃO preenche o manifesto final nem habilita produção.
 
 - SHA inicial `2f3a3c6d16a5b8273792dcd22dee5e26449062cb`, deploy `f461de44-d867-4fd1-8201-8485df0649f7` SUCCESS. CI `46884366381` falhou no BMP porque faltava FFmpeg no runner:63/64testes legados passaram. As imagens de runtime já tinham FFmpeg. Etapas posteriores não executadas.
-- Correção `89145d85b1bdbbb303718e4506cfab29f03cd349` instala FFmpeg no CI e distingue etapa não executada de reprovada. Deploy HOMOLOG `ac1ddc11-aa8d-4460-9545-ae71c5c9028f` SUCCESS. CI `46885245807` em acompanhamento; confirmar resultado antes de declarar aprovado.
+- Correção `89145d85b1bdbbb303718e4506cfab29f03cd349` instala FFmpeg no CI e distingue etapa não executada de reprovada. Deploy HOMOLOG `ac1ddc11-aa8d-4460-9545-ae71c5c9028f` SUCCESS. CI `46885245807` cancelado por demora na preparação (ver atualização abaixo); execução completa ainda pendente.
 - Validação local: suíte PG148aprovados/1Dockeropcional ignorado antes da inclusão do testeHTTP final;6testes do observador/HTTP aprovados,9direcionados incluindo BMP aprovados. UI com PG sintético validada em390/680/1440px, incluindo textos longos/escape e simulação bloqueada. Não confundir isso com o resultado do CI/Docker real.
 
 ## Próximos passos concretos
@@ -57,3 +57,6 @@ Preservar volumes, usuários, instâncias e chaves. HOMOLOG tem allowlist de des
 - Código: https://github.com/arrobajunior/WA-Arroba/tree/homolog/central-ia
 - Detalhes: HOMOLOG-IA.md e POSTGRESQL.md.
 - Incidente original: WhatsApp retornou405 em massa com protocolo antigo; guard de produção trata essa classe conhecida com canário, filas suspensas e recuperação gradual. Isso não garante recuperação de qualquer incidente e não concede à IA publicação sem aprovação.
+
+### Limite da preparação do runner — 02/12/2026
+CI46885245807 foi cancelado explicitamente após cerca de8min de instalação, com log parado no download da libflite de13,6MB no mirror regionalus-west-2.ec2.archive.ubuntu.com. Cancelamento pedido e confirmado na UI GitHub; não houve falha de WhatsApp/produção associada. Workflow agora usa mirror oficial HTTPSarchive.ubuntu.com quando o runner aponta para o mirror regionalEC2, mantém assinaturas e validação de certificados, limita conexões/retries e a preparação a5min. Reutiliza FFmpeg se presente e cancela CI antigo da mesma branch quando chega nova revisão de código. YAML e bash-n aprovados. Nova execução desta alteração ainda a confirmar. Não afirmar CI completo enquanto isso.

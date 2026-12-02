@@ -13,6 +13,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: isolated-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   synthetic-rehearsal:
     runs-on: ubuntu-24.04
@@ -26,9 +29,17 @@ jobs:
           node-version: 24.21.0
           cache: npm
       - name: Install image converter used by the application
+        timeout-minutes: 5
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            # Keep Ubuntu signatures and certificate verification; use the official HTTPS mirror.
+            if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+              sudo sed -Ei 's@https?://[a-z0-9.-]+\.ec2\.archive\.ubuntu\.com/ubuntu/?@https://archive.ubuntu.com/ubuntu/@g' /etc/apt/sources.list.d/ubuntu.sources
+            fi
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y --no-install-recommends ffmpeg
+          fi
           ffmpeg -version
       - name: Install locked test dependencies
         run: |
