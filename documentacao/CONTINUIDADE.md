@@ -2,6 +2,14 @@
 
 Atualizado em 02/12/2026 (horários de Brasília). Leia este arquivo, README.md, HISTORICO.md e ROADMAP.md antes de alterar o projeto. O histórico tem registros anteriores; este resumo identifica o estado mais recente e as pendências.
 
+## Última validação comprovada
+
+- HOMOLOG na revisão `1c90f0067840b895489401332e4f6d84f4886755`, deploy `5b33f20f-6c86-46f8-95c8-b75964749c4b` SUCCESS.
+- CI `46888382116` SUCCESS e painel mostrou **CI aprovado** em02/12 às10:13 Brasília. Todas as seis etapas exigidas passaram, incluindo imagens e PostgreSQL real descartável com TLS/permissões/restauração.
+- Testes:64legados +149PG +1ensaioTCP/TLS real aprovados; zero falhas. O único teste PG ignorado na suíte sintética foi executado com sucesso no ensaio real separado.
+- Sessão exclusiva continua conectada; produção permanece na versão anterior. Publicação automática continua bloqueada.
+- Próximo trabalho: executor isolado da IA e evidências reais por revisão de WhatsApp, seguidos do verificador/broker independentes. O CI observável e a estrutura de planos já estão prontos.
+
 ## Objetivo em andamento
 
 Detectar incidentes coletivos de WhatsApp, diagnosticar, preparar correções em HOMOLOG isolado, executar testes, registrar evidências e solicitar ao Admin Master autorização da versão exata antes de publicar em produção. A automação completa ainda NÃO está operacional.
@@ -28,13 +36,12 @@ O painel consulta a API pública GitHub com repositório/workflow/branch/revisã
 
 ## Próximos passos concretos
 
-1. Concluir/inspecionar CI46885245807. Corrigir qualquer falha real e só registrar CI aprovado se todas as etapas exigidas passarem. Atualizar este arquivo com o resultado e SHA/deploy correspondentes.
-2. Revalidar painel na versão atual e consultar CI pelo botão em Administração Geral → IA e homologação; conferir sessão de teste após deploy. Não reenviar diagnóstico OpenAI já concluído.
-3. Implementar executor isolado para propostas de alteração, com escopo de arquivos e recursos restrito, sem segredos ou dados de produção.
-4. Integrar evidências reais por revisão: boot em HOMOLOG, envio com ACK e recebimento no número exclusivo. Coletor deve autenticar origem e revisão; não aceitar relato arbitrário da IA como prova.
-5. Preparar broker independente de publicação/rollback. Revalidar SHA base ainda vigente, digest, prazo, testes e autorização Master imediatamente antes de agir. Publicar apenas versão aprovada. Credencial de deploy não deve ficar no executor de código nem no app que a IA pode editar.
-6. Expor notificação/aprovação no painel de produção somente depois de testes e autorização de deploy dessa integração.
-7. Investigar falhas reais de webhook/descriptografia: observabilidade segura por instância existe em HOMOLOG, ainda não promovida a produção. Não apagar wa_keys nem reenviar mensagens com entrega incerta. A correção do logger não resolve a causa das falhas.
+1. Implementar executor isolado para alterações propostas pela IA, com escopo de arquivos/recursos restrito e sem credenciais ou dados de produção. CI de cada revisão deve concluir antes de considerar evidência.
+2. Integrar teste real por revisão em HOMOLOG: inicialização saudável, envio com ACK e recebimento no número exclusivo. O contador atual não substitui essa validação.
+3. Integrar verificador independente que autentique origem/revisão e reúna as evidências completas; não aceitar relato da IA ou declaração arbitrária de navegador como prova.
+4. Preparar broker separado de publicação/rollback. Revalidar SHA base vigente, digest de artefato publicável, prazo, testes e autorização Master imediatamente antes de agir. Credencial de produção não fica no executor nem no app que a IA pode editar.
+5. Levar notificação/aprovação ao painel de produção apenas depois de testes e autorização de deploy dessa integração. Não publicar esta branch inteira em produção sem revisão.
+6. Investigar falhas reais de webhook/descriptografia: observabilidade segura por instância está somente em HOMOLOG. Não apagar wa_keys nem reenviar mensagens de entrega incerta. O logger não corrige a causa dessas falhas.
 
 ## Identificadores de infraestrutura
 
@@ -63,3 +70,8 @@ CI46885245807 foi cancelado explicitamente após cerca de8min de instalação, c
 
 ### Fontes temporárias explícitas para CI — 02/12/2026
 Deploy36a89e99c6748fc956d212e87a1c48e3b1895c7d confirmado SUCCESS (da0fd0d3-f724-4618-a78d-aa7e70d90d40). CI46886963402 encerrou por timeout de5min na preparação; log ainda mostrava mirror regionalEC2. A substituição condicionada ao arquivo ubuntu.sources não alcançou a configuração efetivamente usada pelo runner; não afirmar que passou a usar mirror oficial nessa tentativa. Corrigido workflow para passar diretamente ao APT uma lista temporária de fontes oficiais HTTPSnoble/main/universe/updates/security, chave de assinaturaUbuntu explícita e diretório vazio de sourcesparts, sem alteração global do runner nem desativação de TLS/assinaturas. Limite5min mantido. YAML/bash-n válidos; aguardando nova execução. Autorização continua bloqueada, produção não alterada.
+
+### CI completo e painel validados — 02/12/2026,10:13 Brasília
+SHA1c90f0067840b895489401332e4f6d84f4886755 implantado em HOMOLOG: deploy5b33f20f-6c86-46f8-95c8-b75964749c4b SUCCESS. Workflow46888382116/job143485492792 concluídos SUCCESS:64/64testes legados; suíte PG149aprovados/zero falhas/1opcional ignorado; testeTCP/TLS/Docker real executado separadamente1/1aprovado. Builds PG/HOMOLOG e bloqueios de boot aprovados, assim como banco descartável/permissões/ownership/concurrency/dumprestore. Fontes APT temporárias explícitas resolveram o bloqueio do mirror do runner. Artefatohomolog-ci-evidence id15607392506,11306bytes, digestsha256:9a0ea3d627b8c38b9952c508a555ccb2eda0d273b4762b15958854a699efc650, expira09/12/2026; trata-se de evidências sintéticas do CI, NÃO de artefato publicável de produção.
+Painel real confirmou SHA correto e CI aprovado para essa execução, com seis etapas aprovadas, observação auditada e persistida após navegar. Dashboard real após todos os deploys:1instância/1conectada,0envios/0nafila,1registro no contador; sem envio de mensagem por este agente e sem consultar conteúdo ouACK. Plano de simulação segue checklistpendente/sem autorização; não preencher manifesto com a observação de CI. Não houve chamada adicional à OpenAI. Produção reconsultada: mesmoSHA971135dff273060dbaab8124231a782b25a50c44/deploy4963ee6a-ce0b-45e4-86be-48dff1d0a116 SUCCESS.
+Próximo: executor isolado de alterações propostas pela IA; coleta real de envio/ACK/recebimento em HOMOLOG; verificador independente de evidências por revisão; broker restrito de publicação/retorno e notificação/aprovação em produção. Nenhum desses passos deve ser descrito como já operacional. Fontes de prova: https://github.com/arrobajunior/WA-Arroba/actions/runs/46888382116 e painelHOMOLOG AdministraçãoGeral→IAehomologação. Commits somente documentais não exigem redeploy.
