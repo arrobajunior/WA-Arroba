@@ -2,7 +2,7 @@ name: Repair service access bootstrap
 on:
   push:
     branches: [preparacao/executor-ia]
-    paths: ['automation/**', 'postgres/github-ci*', 'Dockerfile.repair', 'railway.repair.json', 'scripts/start-repair.mjs', 'package*.json', '.github/workflows/repair-readiness.yml']
+    paths: ['automation/**', 'postgres/github-ci*', 'Dockerfile.repair', 'scripts/start-repair.mjs', 'package*.json', '.github/workflows/repair-readiness.yml']
   workflow_dispatch:
 permissions:
   contents: read
