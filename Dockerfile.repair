@@ -3,7 +3,7 @@ ENV NODE_ENV=production PORT=3210
 WORKDIR /app
 # Only reviewed read-only bootstrap modules enter this image. No npm install, shell runner,
 # model tools, repair planner, repository writer or publisher is present.
-COPY --chown=node:node automation/policy.mjs automation/access-check.mjs automation/access-journal.mjs automation/access-runtime.mjs ./automation/
+COPY --chown=node:node automation/policy.mjs automation/access-check.mjs automation/access-journal.mjs automation/access-runtime.mjs automation/inspection-protocol.mjs automation/inspection-worker.mjs ./automation/
 COPY --chown=node:node scripts/start-repair.mjs ./scripts/start-repair.mjs
 COPY automation/access.test.mjs ./automation/access.test.mjs
 # Fail the build if the bootstrap's scope, privacy, audit or HTTP tests fail.

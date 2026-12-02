@@ -4,6 +4,14 @@ Atualização de 02/12/2026 na branch `preparacao/executor-ia`. O WA-Reparo rece
 
 ## Fase atual: access-check
 
+### Próxima revisão: fila de conferências técnicas
+
+`postgres/inspection-queue.mjs` usa o ledger PostgreSQL existente em HOMOLOG para tarefas de conferência de acesso vinculadas a diagnósticos concluídos. Sem alteração de schema. Reserva transacional no settings row, limite de2tarefas/24h, deduplicação por diagnóstico, claim exclusivo com prazo2min, resultado terminal sem repetição automática e histórico com autoria. Resultado bem-sucedido continua bloqueado por isolamento de candidatos/WhatsApp/verificador/publicador pendentes; não gera release.verified nem autorização.
+
+O WA-Reparo consome essa fila por HTTPS no domínio fixo do painelHOMOLOG, com assinaturaHMAC de segredo próprio, método/caminho/corpo/timestamp/nonce vinculados. Não recebe senha do painel, banco, conversas, telefone ou credencial WhatsApp. Não tem endpoint próprio para comandos. Rotas internas só aceitam status/claim/resultado de conferência; não aceitam patches, URLs, testes aprovados, decisões ou deploys. Chamadas vazias de polling não geram auditoria; relatórios iguais só registram mudanças/heartbeat diário. O segredoREPAIR_BRIDGE_SECRET fica apenas em variáveis desses dois serviços. REPAIR_INSPECTIONS_ENABLED controla conferências; AUTOMATION_ENABLED continua false. O runtime do painel recusa ativação fora do contexto exato deHOMOLOG.
+
+AdministraçãoGeral→IAehomologação mostra worker, fila, autorias, estados e bloqueios; admins podem enfileirar um diagnóstico existente sem outra chamadaOpenAI. Diagnósticos novos também podem gerar uma conferência quando a integração estiver habilitada. Esta revisão ainda exige CI/deploy/ensaio real para ser declarada operacional. A fase de reparação de código permanece pendente.
+
 `Dockerfile.repair` inclui somente módulos de contexto/validação, cliente de leitura, auditoria e HTTP mínimo. Não inclui engine de tarefas, planejador OpenAI, escritores GitHub ou publicador. `scripts/start-repair.mjs` exige projeto/ambiente/serviço exatos e `AUTOMATION_ENABLED=false`; recusa ativação prematura e credenciais de produção identificadas. O serviço recebe GITHUB_TOKEN e RAILWAY_HOMOLOG_TOKEN diretamente das variáveis cadastradas pelo usuário, sem expô-las nos relatórios.
 
 A cada inicialização e a cada15min confere autenticação GitHub e leitura da referência homolog/central-ia, descarta identidade do usuário e valida projectToken no Railway antes de consultar a revisão estável de WA-Homolog. Não testa permissão de escrita nem faz mutations. Relatórios registram códigos fixos, SHAs e IDs técnicos. A chave GitHub só sai para api.github.com; a chave Railway só para backboard.railway.com. TLS padrão e redirects recusados.

@@ -20,6 +20,7 @@ async function directory(t){const dir=await mkdtemp(join(tmpdir(),'wa-repair-acc
 test('bootstrap refuses other projects/environments/services, missing flag, activation and production credentials',()=>{
  assert.equal(repairRuntimeConfig(env()).revision,SHA);
  for(const patch of [{RAILWAY_PROJECT_ID:'other'},{RAILWAY_ENVIRONMENT_ID:TARGETS.production.environment},{RAILWAY_SERVICE_ID:TARGETS.homolog.service},{AUTOMATION_ENABLED:'true'},{AUTOMATION_ENABLED:undefined},{RAILWAY_PRODUCTION_TOKEN:'private'},{PORT:'0'},{PORT:'65536'}])assert.throws(()=>repairRuntimeConfig({...env(),...patch}));
+ assert.throws(()=>repairRuntimeConfig({...env(),REPAIR_INSPECTIONS_ENABLED:'true'}));assert.equal(repairRuntimeConfig({...env(),REPAIR_INSPECTIONS_ENABLED:'true',REPAIR_BRIDGE_SECRET:'d'.repeat(64)}).inspectionEnabled,true);
 });
 test('checker validates authenticated GitHub read and exact Railway project token scope with no mutations or identity leakage',async()=>{
  const f=upstream(),r=await createAccessChecker({...repairRuntimeConfig(env()),fetcher:f.fetcher}).check();assert.deepEqual(r,report());assert.equal(f.calls.length,4);

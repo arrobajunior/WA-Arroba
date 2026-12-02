@@ -11,10 +11,11 @@ import {body,json} from './http.mjs';
 import QRCode from 'qrcode';
 import {createPostgresPanelMessages} from './panel-messages.mjs';
 import {createSerialTasks} from './serial-tasks.mjs';
+import {INSPECTION_PATHS,verifyInspectionHeaders} from '../automation/inspection-protocol.mjs';
 
 // Preparatory router: not imported by server.mjs and never restores sessions on construction.
 // Explicit connection commands require an injected transport. false means another module owns the route.
-export async function createPostgresControlApi({store,origin,transport,state=transport?.state,alerts,guard,aiCenter,releaseFlow,watchdogToken,relay,legacy=()=>null,now=Date.now,perOwnerLimit=50,onUserEnabled=async()=>{}}={}){
+export async function createPostgresControlApi({store,origin,transport,state=transport?.state,alerts,guard,aiCenter,releaseFlow,inspectionQueue,inspectionSecret,watchdogToken,relay,legacy=()=>null,now=Date.now,perOwnerLimit=50,onUserEnabled=async()=>{}}={}){
   let base;try{base=new URL(origin);}catch{throw new Error('INVALID_PUBLIC_ORIGIN');}
   if(!['http:','https:'].includes(base.protocol)||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw new Error('INVALID_PUBLIC_ORIGIN');
   const {db}=store,activity=createPostgresInstanceActivity(db,{now}),history=createPostgresIncidentHistory(db,{now}),branding=createPostgresBranding(db);
@@ -25,13 +26,22 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
     const path=(req.url||'/').split('?')[0],userMatch=path.match(/^\/api\/users\/([a-f0-9]{24})$/),instanceMatch=path.match(/^\/api\/instances\/([a-f0-9]{8})(?:\/(token|activity|credential-access|messages|qr|connect|disconnect|lifecycle))?$/),incidentMatch=path.match(/^\/api\/general-admin\/incidents\/(\d+)$/),assetMatch=path.match(/^\/brand-assets\/(positive|negative|favicon)\.png$/);
     const proposalMatch=path.match(/^\/api\/general-admin\/ai\/proposals\/([a-f0-9]{24})\/decision$/);
     const known=['/api/watchdog/settings','/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard','/api/general-admin/ai','/api/general-admin/ai/test','/api/general-admin/ai/proposals','/api/general-admin/ai/ci'].includes(path)||proposalMatch||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
-    if(!known)return false;
+    if(!known&&!INSPECTION_PATHS.includes(path)&&path!=='/api/general-admin/ai/inspections')return false;
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
     try{
       if(req.headers.host!==base.host)throw fail(403,'invalid_host','Host não permitido.');
       if(!['GET','POST','PATCH'].includes(req.method))throw fail(405,'method_not_allowed','Método não permitido.');
       if(['POST','PATCH'].includes(req.method)&&((req.headers.origin&&req.headers.origin!==base.origin)||req.headers['x-requested-with']!=='wa-platform'))throw fail(403,'csrf_rejected','Origem não permitida.');
       const url=new URL(req.url,base.origin),method=req.method;
+      if(INSPECTION_PATHS.includes(path)){
+        if(!inspectionQueue||!inspectionSecret)throw fail(503,'inspections_disabled','Conferências indisponíveis.');
+        if(method!=='POST'||req.headers.cookie||req.headers['content-type']!=='application/json'||url.search)throw fail(401,'inspection_auth_rejected','Autenticação do executor necessária.');
+        const input=await body(req,8192),nonce=verifyInspectionHeaders(inspectionSecret,path,input,req.headers,{now});
+        if(path.endsWith('/status')){keys(input,['worker_revision','report']);json(res,200,await inspectionQueue.workerStatus(input.worker_revision,input.report));}
+        else if(path.endsWith('/claim')){keys(input,['worker_revision']);json(res,200,{task:await inspectionQueue.claim(input.worker_revision,nonce)});}
+        else {keys(input,['task_id','claim_id','worker_revision','report']);json(res,200,await inspectionQueue.complete(input));}
+        return true;
+      }
       if(path==='/api/branding'&&method==='GET'){json(res,200,{branding:await branding.read()});return true;}
       if(assetMatch&&method==='GET'){
         const data=await branding.asset(assetMatch[1]);if(!data)throw fail(404,'not_found','Imagem não encontrada.');res.writeHead(200,{'Content-Type':'image/png'});res.end(data);return true;
@@ -47,6 +57,12 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
       }
       const actor=await accounts.current(token);if(!actor)throw fail(401,'unauthorized','Faça login para continuar.');
       const metadata={peer_ip:req.socket.remoteAddress||''};
+      if(path==='/api/general-admin/ai/inspections'){
+        if(actor.role!=='admin')throw fail(403,'forbidden','Acesso administrativo necessário.');
+        if(!inspectionQueue)throw fail(503,'inspections_disabled','Conferências indisponíveis.');
+        if(method!=='POST')throw fail(405,'method_not_allowed','Método não permitido.');
+        const input=await body(req);keys(input,['diagnosis_id']);json(res,201,{task:await inspectionQueue.enqueue(input.diagnosis_id,actor)});return true;
+      }
       if(path==='/api/general-admin/ai/proposals'||path==='/api/general-admin/ai/ci'||proposalMatch){
         if(actor.role!=='admin')throw fail(403,'forbidden','Acesso administrativo necessário.');
         if(!releaseFlow)throw fail(503,'release_unavailable','Fluxo de homologação indisponível.');

@@ -8,7 +8,8 @@ export function repairRuntimeConfig(env){
  if(env.AUTOMATION_ENABLED!=='false')throw error('REPAIR_EXECUTION_NOT_READY');
  if(env.RAILWAY_PRODUCTION_TOKEN||env.RAILWAY_PRODUCTION_URL||env.PUBLISHER_TOKEN)throw error('REPAIR_PRODUCTION_CREDENTIAL_REFUSED');
  const port=Number(env.PORT||3210);if(!Number.isSafeInteger(port)||port<1||port>65535)throw error('REPAIR_PORT_INVALID');
- return {port,githubToken:env.GITHUB_TOKEN||'',railwayToken:env.RAILWAY_HOMOLOG_TOKEN||'',revision:sha(env.RAILWAY_GIT_COMMIT_SHA)?env.RAILWAY_GIT_COMMIT_SHA:null};
+ const inspectionEnabled=env.REPAIR_INSPECTIONS_ENABLED==='true';if(env.REPAIR_INSPECTIONS_ENABLED!==undefined&&!['true','false'].includes(env.REPAIR_INSPECTIONS_ENABLED)||inspectionEnabled&&(!/^[a-f0-9]{64}$/.test(env.REPAIR_BRIDGE_SECRET||'')||!sha(env.RAILWAY_GIT_COMMIT_SHA)))throw error('REPAIR_INSPECTION_CONFIG_INVALID');
+ return {inspectionEnabled,inspectionSecret:inspectionEnabled?env.REPAIR_BRIDGE_SECRET:undefined,port,githubToken:env.GITHUB_TOKEN||'',railwayToken:env.RAILWAY_HOMOLOG_TOKEN||'',revision:sha(env.RAILWAY_GIT_COMMIT_SHA)?env.RAILWAY_GIT_COMMIT_SHA:null};
 }
 async function responseJson(response,provider){
  if(!response.ok){await response.body?.cancel().catch(()=>{});throw error(provider+'_AUTH_REJECTED');}
