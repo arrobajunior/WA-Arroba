@@ -1,3 +1,5 @@
+**Retomada rápida:** leia [CONTINUIDADE.md](CONTINUIDADE.md) para o estado atual e o próximo passo comprovado.
+
 # Continuidade — WA-Arroba
 
 Atualização operacional: 25/11/2026. PostgreSQL ativo na Railway; main ainda não consolidada. Ver última seção antes de deploy.
@@ -243,3 +245,6 @@ Validação local:148 testes PG aprovados/zero falhas/1Dockeropcional ignorado n
 Fontes de implementação: https://docs.github.com/en/rest/actions/workflow-runs e https://docs.github.com/en/rest/actions/workflow-jobs ; variável de revisão: https://docs.railway.com/variables/reference .
 
 Primeiro deploy CI observável confirmado: f461de44-d867-4fd1-8201-8485df0649f7 SUCCESS, SHA2f3a3c6d16a5b8273792dcd22dee5e26449062cb. Login seguro no navegador revalidado em02/12; instância exclusiva continua conectada, agora com1 registro de mensagem no contador (conteúdo/ACK não consultados, sem afirmar validação de envio/recebimento). UI identificou SHA correto e consultou execução real46884366381. CI interrompeu nos testes legados:63/64aprovados, BMP falhou por FFmpeg ausente no runner. Não é prova de defeito em produção, cujos Dockerfiles já instalam FFmpeg. Etapas seguintes foram skipped; corrigido observador/UI para mostrar não executado, sem aprovar. Workflow passa a instalar FFmpeg antes dos testes. Observação/erro permaneceu auditado e aprovação bloqueada.9testes direcionados (observador/HTTP/conversãoBMP) aprovados e UI390/680/1440revalidada. Nova execução CI/deploy desta correção ainda pendente neste registro.
+
+### Checkpoint de continuidade — 02/12/2026
+Criado CONTINUIDADE.md e referência na raizAGENTS.md. Deploy atual ac1ddc11-aa8d-4460-9545-ae71c5c9028f SUCCESS, SHA89145d85b1bdbbb303718e4506cfab29f03cd349. CI46885245807 ainda prepara FFmpeg; log ao vivo confirmou downloads Ubuntu em andamento, sem erro observado nessa etapa até este registro.64testes legados e26direcionados finais aprovados localmente. Não declarar CI aprovado antes de resultado terminal e todas as etapas exigidas. Nenhuma mudança em produção.
