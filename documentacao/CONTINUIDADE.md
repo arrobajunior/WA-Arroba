@@ -2,7 +2,11 @@
 
 Atualizado em 02/12/2026 (horários de Brasília). Leia este arquivo, README.md, HISTORICO.md e ROADMAP.md antes de alterar o projeto. O histórico tem registros anteriores; este resumo identifica o estado mais recente e as pendências.
 
-## Última validação comprovada
+## Ponto de retomada mais recente
+
+WA-Reparo preparado na revisão0bb1075505b5bd955df365b447e06432945512d5, CI46934946985 aprovado. Serviço NÃO iniciado: patch20mudanças sóWA-Reparo/volume aguardando autorização explícita do usuário após bloqueio da revisão automática. Não contornar bloqueio. GITHUB_TOKEN/RAILWAY_HOMOLOG_TOKEN cadastrados, porém ainda não autenticados pelo runtime. Próxima ação: aprovação do deployHOMOLOG comAUTOMATION_ENABLED=false; depois validar acesso. Detalhes completos no último registro deste arquivo.
+
+## Última validação comprovada do painel HOMOLOG
 
 - HOMOLOG na revisão `1c90f0067840b895489401332e4f6d84f4886755`, deploy `5b33f20f-6c86-46f8-95c8-b75964749c4b` SUCCESS.
 - CI `46888382116` SUCCESS e painel mostrou **CI aprovado** em02/12 às10:13 Brasília. Todas as seis etapas exigidas passaram, incluindo imagens e PostgreSQL real descartável com TLS/permissões/restauração.
@@ -87,3 +91,19 @@ Faltam composição dos serviços isolados e suas credenciais GitHub/Railway, sa
 Criado serviço vazio `WA-Reparo` (`f8ab18bf-7f27-41f8-899e-0abaf73e428e`) exclusivamente no ambiente HOMOLOG do projeto existente. Sem repositório/imagem, deploy, domínio ou volume; nenhum código executando. Variáveis locais ao serviço: `GITHUB_TOKEN` inicialmente vazio e `AUTOMATION_ENABLED=false`, sem redeploy. Usuário informou ter gerado token GitHub e recebeu orientação para cadastrá-lo diretamente em Variables desse serviço; valor NÃO recebido, lido nem validado pelo agente. Não sobrescrever GITHUB_TOKEN ao retomar. Para verificar cadastro, consultar apenas presença/nome ou teste autenticado sem exibir o segredo; list_variables revela valores e deve ser evitado.
 
 Este registro atualiza a pendência anterior: WA-Reparo já existe como local de configuração; WA-Publicador ainda não existe. Executor não está operacional, tokens Railway ainda pendentes, assim como composição/isolamento/WhatsApp real/verificação independente/aprovação/monitoramento/rollback. Produção e serviços de HOMOLOG existentes não foram alterados. Próximo passo do usuário: abrir WA-Reparo → Variables → editar GITHUB_TOKEN → colar chave gerada → salvar. Não conectar fonte nem habilitar execução enquanto os bloqueios técnicos não forem resolvidos.
+
+
+### WA-Reparo: CI aprovado, implantação aguardando autorização — 02/12/2026, Brasília
+Revisão preparada `0bb1075505b5bd955df365b447e06432945512d5`, branch `preparacao/executor-ia`. CI46934946985/job143653917786 SUCCESS:19testes de automação +7do observador aprovados, build Docker minimalista (inclui8testes de acesso durante o build), recusa de contexto ausente/ativação prematura, container sem rede/credenciais reais/raiz somente leitura, volume próprio e queda de privilégios de root paraUID/GID1000 aprovados. Execução anterior46934770420 também passou. Prova: https://github.com/arrobajunior/WA-Arroba/actions/runs/46934946985 . Isso valida o bootstrap de leitura, não o fluxo completo de reparação nem WhatsApp real.
+
+WA-Reparo tem GITHUB_TOKEN e RAILWAY_HOMOLOG_TOKEN cadastrados pelo usuário; nomes conferidos sem leitura dos valores. Validação autenticada real ainda NÃO ocorreu: serviço nunca iniciou. Bootstrap só consulta GitHub/escopo Railway/HOMOLOG; não contém escritores, engine operacional, planejador ou publicador. AUTOMATION_ENABLED=false obrigatório, sem OpenAI ou credencial de produção no serviço. Diário operacional local0600/sync/encadeamento de hashes em volume exclusivo; não substitui futuro ledger PostgreSQL de controle. Nenhum domínio público criado.
+
+Railway/HOMOLOG: patch staged `44643a67-9bcf-4d86-8894-b21de17b5378`,20mudanças apenas no WA-Reparo e novo volume `wa-reparo-auditoria` (`56690437-4844-4325-a1d2-3de56ab52364`,500MB,us-east4-eqdc4a,/app/data). Fonte fixada noSHA acima, Dockerfile.repair e start-repair, health/health, restartON_FAILURE3, limites0.25GB/0.25CPU; variáveis novas PORT3210/RAILWAY_RUN_UID0 eAUTOMATION_ENABLEDfalse. UID0 serve apenas à preparação do volume; processo baixa para1000 antes de HTTP/credenciais, comprovado emCI. Arquivo railway.repair.json removido: ferramenta rejeitou opção railwayConfigFile porque Config as Code está depreciado; configuração foi preparada diretamente no serviço. Não houve alteração dessa tentativa rejeitada de configuração.
+
+ATENÇÃO: accept-deploy foi bloqueado pela revisão automática de aprovação. Motivo informado: pedido anterior era preparar sem subir, e a revisão exigiu confirmação explícita deste deploy específico emHOMOLOG. Não contornar comCLI, GraphQL, fonte live, outra ferramenta ou operação indireta. Usuário deve aprovar concretamente iniciar WA-Reparo emHOMOLOG com automação desligada antes de tentar aplicar o patch. Fonte/volume/configuração estão somente staged; latestDeployment doWA-Reparo continua null. Reconferir inventário antes de aceitar: não aplicar mudanças de outros serviços eventualmente acrescentadas pelo usuário.
+
+Produção reconsultada após o bloqueio:SHA971135dff273060dbaab8124231a782b25a50c44/deploy4963ee6a-ce0b-45e4-86be-48dff1d0a116 SUCCESS. WA-Homolog permanece deploy5b33f20f-6c86-46f8-95c8-b75964749c4b SUCCESS; DB7fd74390-3925-45fb-a6b2-4d333d92c661 SUCCESS, zero mudanças staged nesses dois serviços. Não redeployá-los para iniciar oWA-Reparo.
+
+Próximo: obter aprovação desse deployHOMOLOG; reconferir patch; aplicar somente se autorizado; esperar SUCCESS e verificar relatório seguro de acesso. RailQL retorna indisponível para a conta: não habilitar feature sem necessidade; depois usar UI de logs ouCLI autorizado como fallback, sem ler variáveis/cookies/segredos. Consulta de runs com head_sha retornou vazia apesar de run real aprovado; prova foi obtida pela lista pública de runs +jobs/steps doID correto, conferindoSHA. Não declarar falha deCI por uma consulta filtrada vazia.
+
+Após acesso validado ainda faltam: runtime de fila com isolamento e persistência próprios, execução segura de candidatos, ACK/recebimento real por revisão, verificador independente, notificações/aprovaçãoMaster, publicador separado e monitoramento/rollback. Não prometer sistema100%pronto ou correção automática de toda mudança doWhatsApp.
