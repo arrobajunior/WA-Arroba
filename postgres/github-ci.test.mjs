@@ -46,3 +46,10 @@ test('HTTP CI refresh requires admin session and CSRF and refuses caller-supplie
  const r=await f.request(path,{method:'POST',cookie,data:{}});assert.equal(r.status,200);assert.equal(r.body.ci.candidate_sha,sha);assert.equal(r.body.ci.ci_passed,true);assert.equal(ff.calls.length,2);
  assert.equal((await f.request(path,{cookie})).status,405);
 });
+
+ test('candidate CI is bound to one generated branch and cannot reuse stable-branch evidence',async()=>{
+ const id='b'.repeat(24),candidateRun={...run(),head_branch:'automation/candidate/'+id};
+ const f=fixture({runs:[candidateRun]});const report=await createGithubCiObserver({sourceSha:sha,candidateId:id,fetcher:f.fetcher}).read();assert.equal(report.ci_passed,true);assert.ok(f.calls[0].url.includes('automation%2Fcandidate%2F'));
+ const wrong=await createGithubCiObserver({sourceSha:sha,candidateId:id,fetcher:fixture().fetcher}).read();assert.equal(wrong.ci_passed,false);
+ for(const candidateId of ['../main','',null+'x','a'.repeat(23)]){let calls=0;const report=await createGithubCiObserver({sourceSha:sha,candidateId,fetcher:()=>calls++}).read();assert.equal(report.status,'not_configured');assert.equal(calls,0);}
+});
