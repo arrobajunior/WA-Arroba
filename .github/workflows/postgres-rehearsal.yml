@@ -33,12 +33,18 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v ffmpeg >/dev/null; then
-            # Keep Ubuntu signatures and certificate verification; use the official HTTPS mirror.
-            if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-              sudo sed -Ei 's@https?://[a-z0-9.-]+\.ec2\.archive\.ubuntu\.com/ubuntu/?@https://archive.ubuntu.com/ubuntu/@g' /etc/apt/sources.list.d/ubuntu.sources
-            fi
-            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update
-            sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y --no-install-recommends ffmpeg
+            # Explicit temporary Ubuntu sources avoid inherited mirror+file/regional routing.
+            ci_apt_dir=$(mktemp -d)
+            trap 'rm -rf -- "$ci_apt_dir"' EXIT
+            mkdir "$ci_apt_dir/parts"
+            chmod 755 "$ci_apt_dir" "$ci_apt_dir/parts"
+            printf '%s\n' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble-updates main universe' \
+              'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main universe' > "$ci_apt_dir/sources.list"
+            chmod 644 "$ci_apt_dir/sources.list"
+            sudo apt-get -o Dir::Etc::sourcelist="$ci_apt_dir/sources.list" -o Dir::Etc::sourceparts="$ci_apt_dir/parts" -o Acquire::Retries=1 -o Acquire::https::Timeout=20 update
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Dir::Etc::sourcelist="$ci_apt_dir/sources.list" -o Dir::Etc::sourceparts="$ci_apt_dir/parts" -o Acquire::Retries=1 -o Acquire::https::Timeout=20 install -y --no-install-recommends ffmpeg
           fi
           ffmpeg -version
       - name: Install locked test dependencies
