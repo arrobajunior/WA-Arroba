@@ -41,7 +41,7 @@ async function main(){
  const api=imageApi({token:process.env.GH_TOKEN});
  if(command==='preflight'){
   const [run,jobs,blob,pkg]=await Promise.all([api('/repos/'+p.repository+'/actions/runs/'+p.ciRun),api('/repos/'+p.repository+'/actions/runs/'+p.ciRun+'/jobs?filter=latest&per_page=100'),api('/repos/'+p.repository+'/contents/'+p.ciWorkflow+'?ref='+p.source),api('/users/arrobajunior/packages/container/'+p.package,{optional:true})]);
-  const proof=validateSourceCi(run,jobs,blob);if(pkg)packageIsPrivate(pkg);await writeFile(directory+'/source-ci.json',JSON.stringify(proof,null,2)+'\n',{flag:'wx',mode:0o600});
+  const proof=validateSourceCi(run,jobs,blob);packageIsPrivate(pkg);await writeFile(directory+'/source-ci.json',JSON.stringify(proof,null,2)+'\n',{flag:'wx',mode:0o600});
  }else if(command==='predicate'){
   const v=bootstrapPredicate({imageDigest:process.env.IMAGE_DIGEST,workflowSha:process.env.GITHUB_SHA,buildRun:Number(process.env.GITHUB_RUN_ID),buildAttempt:Number(process.env.GITHUB_RUN_ATTEMPT)});await writeFile(directory+'/predicate.json',JSON.stringify(v,null,2)+'\n',{flag:'wx',mode:0o600});
  }else if(command==='verify-result'){
