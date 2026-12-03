@@ -4,7 +4,7 @@ Atualizado em 03/12/2026 (horários de Brasília). Leia este arquivo, README.md,
 
 ## Ponto de retomada mais recente
 
-Pareamento independente pronto e testado, aguardando aprovação explícita do novo deploy HOMOLOG. Patch f70254b8-3463-4a6b-bf7b-899b2d28c60e: 26 mudanças, somente novo WA-Probe-Peer + volume500MB e painelWA-Homolog. CIs peer47099928604, sandbox47099928074 ePG47100026019 SUCCESS. Revisão automática bloqueou accept-deploy: não contornar. Segredo da ponte jástaged, não regenerar. Produção/DB/WA-Reparo e sessões preservados; AUTOMATION_ENABLED=false. Após autorização aplicar, verificarSUCCESS e disponibilizarQR aoMaster para número de teste final9612. Ainda não houve pareamento/envio nem automação completa. Detalhes no último registro.
+PainelHOMOLOG e ponta privada implantados com autorização explícita em03/12/2026: painel9dc6925f-5782-46f4-9ee1-34e7448ffb3d epeerf10cb15a-35fc-4d85-90e1-6e7394afff23,ambosSUCCESS/1réplica. Volume próprio500MB,DNSprivado confirmado,sem domínio/TCPpúblico. DB/WA-Reparo/produção intactos; AUTOMATION_ENABLED=false. Sessão administrativa do navegador expirou: falta autenticarMaster,verificara ponteHMAC e disponibilizarQR final9612. Não pedir nova autorização deste deploy nem novas chaves; não alegar pareamento/envio ou automação completa. Detalhes no último registro.
 
 ## Última validação comprovada do painel HOMOLOG
 
@@ -221,3 +221,19 @@ Estado ao bloqueio: WA-Homolog762663cb-ccc2-411f-b5bb-ef5db19e1a46,WA-Reparo e69
 Após aprovação: conferir CI/patch→accept-deploy→esperarSUCCESSdosdoisserviços→validar API semlogin401,estadoHMACdopeeridle e UI Master responsiva→pedir leituraQRexclusivofinal9612. Sem takeover daRailway necessário: aprovação pode ser textual. Se o usuário precisar escanear oQR exibido no cloudbrowser, preparar a página correta e usar takeover conforme as regras do navegador. Não extrair/logarQR,chave,conteúdo de mensagens ou telefone completo. Não apagar a sessão anterior: só substituir se realmente necessário,como autorizado. Pareamento é apenas a primeira etapa; aindafaltam desafio real de ida/volta,ACKautêntico,verificador,ambiente descartáveldecandidato e publicador/rollback com aprovaçãoMaster.
 
 Esta atualização de continuidade altera só documentação. As fontes pinadas do patch continuam nos commits de código testados acima. SeRailwayinformarSHAdocumentalfilho emruntime, conferir que o diffé sódocumentação e não confundir esseSHA com CIaprovado; problema de atestação deartefato aindaimpede promoçãoautomática.
+
+
+## Deploy autorizado e concluído — 03/12/2026, 10:11 (Brasília)
+
+Depois de autorizar o painel, Arroba confirmou também a ponta privada e o volume (resposta“pode ser” ao pedido explícito do conjunto). O patchf70254b8-3463-4a6b-bf7b-899b2d28c60e foi reconferido:26mudanças,não destrutivo,sóWA-Homolog+WA-Probe-Peer+volume novo. accept-deploy foi então aceito pela revisão e aplicado; não houve contorno do bloqueio anterior nem nova solicitação de chaves.
+
+- WA-Homolog: deploy9dc6925f-5782-46f4-9ee1-34e7448ffb3d SUCCESS, uma réplicaonline, conclusão10:11:44.972. Revisão informada0be21d9bd6a490824bd6e9c2b256fdfff4a20626; pinconfigurado01c81c52c2de46a8ad7a5ba6555d3d97ce02daa0.
+- WA-Probe-Peer: deployf10cb15a-35fc-4d85-90e1-6e7394afff23 SUCCESS, uma réplicaonline, conclusão10:11:41.740. Revisão informadad7fbe5afc883670ec1cd0802aa670bde129b03fc; pinconfiguradof31ff5cf39c86ee5c3dff670ff1704152e6b481a.
+- As duas revisões informadas são filhos documentais dos commits de código testados. compare-commits confirmou1commit adicional, apenasREADME/HISTORICO/ROADMAP/CONTINUIDADE/PEER-TESTE. Código das imagens preservado; isso não resolve atestação de artefato para produção.
+- Peer privado confirmado: endpointwa-probe-peer, nenhum domínioHTTP/TCP público, regiãoUS-East4, uma réplica, limite1vCPU/500MB. Volume próprio967e0e38-6e19-41b9-9354-bf7dc3437448 live,/app/data,500MB. Healthcheck/health180s. Segredo da ponte jáaplicado; não ler/regenerar.
+- BancoHOMOLOG7fd74390-3925-45fb-a6b2-4d333d92c661 eWA-Reparo e697e942-40a9-4535-966d-4fff3b3e1235 continuam mesmosdeploys. WA-ReparoAUTOMATION_ENABLED=false preservado. Ambiente semstaged/applying pendente.
+- Produção reconferida e intacta: WA-Arroba4963ee6a-ce0b-45e4-86be-48dff1d0a116 SUCCESS; mesmoDB254e77ad-30b4-40ff-a7ac-d40cc2a2ff9d e monitor519a07a3-3cfc-434c-84b7-d8670f47f3f1. Nenhuma mudança staged.
+
+ValidaçãoUI iniciou em https://wa-homolog-homolog.up.railway.app/#general-admin . Sessão administrativa do navegador expirou e a página mostrou formulário de login. Não houve leitura de credenciais doRailway nem logout forçado. A implantação está comprovada, mas o estadoHMACda ponte, o novoQR e a reconexão da sessão de teste anterior ainda não foram verificados após esse deploy. Não afirmar QRdisponível ou WhatsApppareado sópelohealthcheckSUCCESS. Próxima etapa: autenticarMaster pelo fluxo seguro do navegador ou usuárioacessar seu painel; abrirIA e homologação→Ponta independente de teste; verificarstatus,gerarQR e escanear sócom final9612. Caso precise de login, nunca pedir senha no chat. Preservar a sessão anterior; substituição autorizada apenas se necessária.
+
+O deploy desta etapa não precisa ser autorizado de novo. Ainda NÃO houve envioWhatsApp, prova real deida/volta, liberação deIAparacódigo ou publicaçãoemprodução. Opeercontinua pairing_only. Desafio real/ACK/verificador/ambiente descartável/publicador/rollback continuam pendentes.

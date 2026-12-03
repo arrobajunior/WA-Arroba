@@ -1,6 +1,6 @@
 # Ponta privada de teste do WhatsApp
 
-Status03/12/2026: código e imagens testados; deploy bloqueado pela revisão automática aguardando aprovação específica do usuário. Leia o último registro de CONTINUIDADE.md antes de agir.
+Status03/12/2026: deploy do painel epeer autorizado e concluído comSUCCESS. A sessão do navegador expirou; validação do estadoHMAC/QR e pareamento ainda pendentes. Não pedir novamente autorização desse deploy nem novas chaves. Leia o último registro de CONTINUIDADE.md antes de agir.
 
 WA-Probe-Peer é pairing_only: possui sua própria sessão criptografada e seu próprio volume, sem API de envio. Não compartilha as chaves das instâncias de atendimento. O processo usa flock para impedir dois donos da sessão, recusa perda/corrupção da chave e descarta root antes de abrir rede ou credenciais. A restauração usa apenas sua própria sessão; volume novo ficaidle até pedido Master. Não reseta automaticamente em logout ou conta incorreta.
 
