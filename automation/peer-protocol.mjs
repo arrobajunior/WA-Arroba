@@ -24,7 +24,8 @@ export function safePeerStatus(value){
 export function safeProbeReport(v){
  if(v===null)return null;
  if(!v||v.mode!=='same_account_sync'||!/^[a-f0-9]{24}$/.test(v.id||'')||!/^[a-f0-9]{40}$/.test(v.revision||'')||!Number.isSafeInteger(v.started_at)||!Number.isSafeInteger(v.expires_at)||v.expires_at>v.started_at+90000||!Number.isInteger(v.reply_ack)||v.reply_ack<0||v.reply_ack>5||!(v.reply_id===null||/^[A-Za-z0-9_-]{1,160}$/.test(v.reply_id||''))||!(v.challenge_id===null||/^[A-Za-z0-9_-]{1,160}$/.test(v.challenge_id||''))||![null,'PEER_REPLY_FAILED'].includes(v.error))throw Error('PEER_PROBE_REPORT_INVALID');
- return {mode:v.mode,id:v.id,revision:v.revision,started_at:v.started_at,expires_at:v.expires_at,challenge_seen:v.challenge_seen===true,challenge_id:v.challenge_id,reply_sent:v.reply_sent===true,reply_id:v.reply_id,reply_ack:v.reply_ack,error:v.error};
+ const observations={};for(const k of ['notify','append','unreadable','exact','self']){const n=v.observations?.[k]??0;if(!Number.isInteger(n)||n<0||n>1000)throw Error('PEER_PROBE_REPORT_INVALID');observations[k]=n;}
+ return {mode:v.mode,id:v.id,revision:v.revision,started_at:v.started_at,expires_at:v.expires_at,challenge_seen:v.challenge_seen===true,challenge_id:v.challenge_id,reply_sent:v.reply_sent===true,reply_id:v.reply_id,reply_ack:v.reply_ack,error:v.error,observations};
 }
 export function createPeerClient({enabled=false,secret,fetcher=fetch,now=Date.now}={}){
  const configured=enabled&&validSecret(secret);

@@ -170,7 +170,17 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
         const url=await webhookFor(id,fromMe?'message_create':'message_received'),context=Object.values(msg.message||{}).find(v=>v?.contextInfo)?.contextInfo||{};
         if(url)post(e,url,{event_type:fromMe?'message_create':'message_received',instanceId:id,id:fromMe?(tracked?.api_id||''):'',referenceId:tracked?.reference_id||'',data:{id:webhookId(jid,msg.key.id,fromMe),from:publicJid(fromMe?self:peer),to:publicJid(fromMe?peer:self),author:publicJid(author),...(isLid(jid)?{remoteJid:publicJid(jid),phoneResolved:isPhone(peer)}:{}),fromMe,body:desc.body,type:desc.type,ack:'',time:ts,pushname:msg.pushName||'',media:media||'',isForwarded:Boolean(context.isForwarded),isMentioned:(context.mentionedJid||[]).some(j=>publicJid(j)===publicJid(e.socket.user?.id||'')),quotedMsg:context.stanzaId?{id:context.stanzaId,body:context.quotedMessage?.conversation||context.quotedMessage?.extendedTextMessage?.text||''}:{},mentionedIds:(context.mentionedJid||[]).map(publicJid)}});
       }
-      listen('messages.upsert',async({messages,type})=>{if(type!=='notify')return;cacheMessages(messages);for(const msg of messages)await handleIncoming(msg);});
+      listen('messages.upsert',async({messages,type})=>{
+        if(type==='notify'){cacheMessages(messages);for(const msg of messages)await handleIncoming(msg);return;}
+        // Only the active self-probe may admit a fresh offline-sync reply.
+        // General append/history messages retain their existing behavior.
+        if(type!=='append'||id!=='6abb881f'||!e.probeRun||now()>=e.probeRun.expires)return;
+        const normalize=value=>String(value||'').replace(/:\d+(?=@)/,'');
+        const self=normalize(e.socket.user?.id),lid=normalize(e.socket.user?.lid);
+        for(const msg of messages){const at=Number(msg.messageTimestamp)*1000,jid=normalize(msg.key?.remoteJid),alt=normalize(msg.key?.remoteJidAlt);
+          if(msg.key?.fromMe===true&&(jid===self||alt===self||(lid&&jid===lid))&&at>=now()-92000&&at<=now()+2000&&describeMessage(msg)?.body==='WA-HOMOLOG-REPLY:'+e.probeRun.id)await handleIncoming(msg);
+        }
+      });
     }catch(error){e.status='disconnected';e.error='Falha ao iniciar conexão WhatsApp.';e.invalid=true;await e.auth?.invalidate();if(ownership.active()){await db.run('UPDATE instances SET auto_connect=0 WHERE id=$1',[id]);await notify(id,'disconnected',e.error,{source:'transport_start',reconnectAttempt:attempt});}throw error;}
     return state(id);
   }
@@ -308,7 +318,7 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     await db.transaction(async tx=>{await ownership.assert(tx);const allowed=await tx.get('SELECT i.active,u.active AS owner_active FROM instances i JOIN users u ON u.id=i.owner_id WHERE i.id=$1 FOR SHARE OF i,u',[id]);if(!allowed?.active||!allowed.owner_active)throw fail('probe_target_refused','Instância de teste indisponível.');
       if((await tx.get("SELECT count(*) AS n FROM messages WHERE instance_id=$1 AND status IN ('queue','sending')",[id])).n>0)throw fail('probe_queue_busy','Aguarde a fila de teste esvaziar.');
       await tx.run("INSERT INTO messages(id,instance_id,recipient,body,type,status,ack,created_at,reference_id,priority,payload,source_url) VALUES($1,$2,$3,$4,'chat','queue','pending',$5,$6,0,'{}','')",[messageId,id,number,'WA-HOMOLOG:'+runId,new Date(now()).toISOString(),'probe:'+runId]);
-    });fire(flush(id));return messageId;
+    });e.probeRun={id:runId,expires:now()+90000};fire(flush(id));return messageId;
   }
   return {probeSelf,state,connect,disconnect,flush,restore,close,idle,me,restart,react,deleteMessage,operation,reset,suspend,
     releaseRecovery:id=>commands.run(id,async()=>{await assertActive(id);const e=entries.get(id);if(!e||!valid(e)||e.status!=='authenticated')throw fail('not_authenticated','Validação de recuperação não concluída.');e.quarantined=false;fire(flush(id));}),

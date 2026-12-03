@@ -4,7 +4,7 @@ Atualizado em 03/12/2026 (horários de Brasília). Leia este arquivo, README.md,
 
 ## Ponto de retomada mais recente
 
-Ambas as sessões final9612 confirmadas conectadas naUI. Ensaio de sincronização da mesma conta preparado/testado localmente; CI/deployHOMOLOG/execução real ainda pendentes. Sem prova deentrega entre contas diferentes. Produção intocada; AUTOMATION_ENABLED=false. Consultar último registro.
+Ensaio restrito implantadoHOMOLOG/CIaprovado; primeiraexecução78f410b00238d70bab2fcae4 terminou incomplete/PROBE_TIMEOUT, envioexibidoEnviada/pending, semresposta. NÃO marcar sucessoWhatsApp. Ajusteappendrecente/autochat e contadoresseguros preparado; novoCI/deploy/ensaio pendentes. Produção intocada. Ver último registro.
 
 ## Última validação comprovada do painel HOMOLOG
 
@@ -300,3 +300,12 @@ Após usuário parear a instância6abb881f, UIreal confirmou `Conectada` nessa i
 Peer ignora histórico, contatos externos, mensagens fora do nonce/prazo e duplicatas; resposta só ao número exclusivo. Inicialização cancela apenas trabalho de teste ainda na fila, preservando envios incertos e mensagens comuns. Reinício mostra execução interrompida; não reenvia para obter sucesso. Ensaio prova sincronização entre dispositivos, NÃO entrega entre contas diferentes, webhooks ou segurança de uma versão de produção. Verificador/artefato/publicador/rollback ainda pendentes.
 
 Validação local:66testes da suíte direcionada aprovados,zero falhas;3testes adicionais/direcionados de coleta e retomada aprovados após corrigir interceptação excessiva deUPDATE no mock do próprio teste. Falta CI/Docker remoto, deploy SOMENTEHOMOLOG e ensaioWhatsApp real. Nenhum desafio real foi enviado ainda. Produção intacta/AUTOMATION_ENABLED=false noWA-Reparo.
+
+
+## 03/12/2026 — ensaio implantado; primeira execução incompleta
+
+Peer8cc84fd29adab70cca5ccafc6d9e06d6ec175b4c: CI47153370848/job144420635653 e sandbox47153370934/job144420786331 SUCCESS. App98195a751ebb2f5d6818ab789179e6e0e7fa6fb7: CI47153383037/job144420874020 SUCCESS, todas as etapas/imagens/TLSreal aprovadas. Patch1959e57a-7e4b-4554-affc-cd55e14adaba aplicado sóHOMOLOG. Peer85e1310a-40d9-49e8-bc08-b96f8be363f8 SUCCESS13:47:20.326; app20b9e5e6-6ecf-47cc-8b52-b2c5777df323 SUCCESS13:47:28.259. Metadadosruntime coincidem comSHAs de código. DB/WA-Reparo/produção intactos.
+
+UI confirmou ambas as conexões apósreinício. Ensaio78f410b00238d70bab2fcae4 iniciado13:49:01, autoriaMaster/registro95, terminou90s depois incomplete/PROBE_TIMEOUT: desafio/resposta não observados, sender_ack=pending/peer_reply_ack=0. Consulta limitada à linha da mensagemsintética confirmou Enviada/pending; outras conversas não foram consultadas. NÃO declarar sucesso/entrega nem reenviar essa mensagem. Foi consumido1dos4ensaios/dia.
+
+Preparado ajusteappend recente do próprio desafio: nonce/ID exatos, timestamps/prazo limitados, identidadePN/LID normalizada, wrappers limitados; histórico antigo/contatos externos excluídos. Aplicativo admiteappend SOMENTE da resposta do nonce ativo na instância6abb881f. Contadores agregados/capados dopeer durante ensaio (notify/append/unreadable/exact/self), sem payloads/números/chaves, ajudam diagnosticar ausência deevento/descriptografia; não substituem provaID/nonce/DB.14testes direcionados e teste da fila/append aprovados localmente. NovoCI/deploy/ensaio real dessa alteração pendentes. Automação completa ainda não pronta; não marcar releaseverificado.

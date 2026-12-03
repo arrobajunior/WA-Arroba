@@ -14,3 +14,9 @@ test('peer replies only once to a fresh armed self-chat challenge, never history
 test('safe report rejects forged revisions and unbounded receipt or content fields',()=>{
  assert.equal(safeProbeReport(null),null);assert.throws(()=>safeProbeReport({mode:'same_account_sync',id:'a'.repeat(24),revision:'bad'}));
 });
+
+test('fresh append self-sync with device-qualified LID is accepted while stale history is ignored',async()=>{
+ const now=1796290000000,c=createPeerProbe({phone,revision,now:()=>now});const run=c.arm(true);let sends=0;const socket={user:{lid:'12345:7@lid'},sendMessage:async()=>{sends++;return{key:{id:'append-reply'}};}};
+ const msg={key:{id:'append-challenge',remoteJid:'12345@lid',fromMe:true},messageTimestamp:now/1000,message:{deviceSentMessage:{message:{conversation:'WA-HOMOLOG:'+run.id}}}};
+ await c.observe(socket,{type:'append',messages:[{...msg,messageTimestamp:(now-10000)/1000}]},true);assert.equal(sends,0);await c.observe(socket,{type:'append',messages:[msg]},true);assert.equal(sends,1);assert.equal(c.snapshot().challenge_id,'append-challenge');assert.equal(c.snapshot().observations.append,2);
+});

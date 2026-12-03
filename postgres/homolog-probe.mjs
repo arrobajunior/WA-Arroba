@@ -40,7 +40,7 @@ export function createHomologProbe({db,ownership,transport,peer,revision,now=Dat
     const sent=await db.get('SELECT status,ack,provider_id FROM messages WHERE id=$1 AND instance_id=$2',[messageId,INSTANCE]);
     const reply=report.reply_id?await db.get('SELECT id FROM messages WHERE instance_id=$1 AND provider_id=$2 AND body=$3 AND created_at>=$4 LIMIT 1',[INSTANCE,report.reply_id,'WA-HOMOLOG-REPLY:'+armed.id,new Date(armed.started_at-2000).toISOString()]):null;
     if(report.challenge_seen&&report.challenge_id!==sent?.provider_id)throw fail('PROBE_CHALLENGE_MISMATCH');
-    current={...current,challenge_seen:report.challenge_seen,reply_received:Boolean(reply),sender_ack:sent?.ack||'pending',peer_reply_ack:report.reply_ack};
+    current={...current,challenge_seen:report.challenge_seen,reply_received:Boolean(reply),sender_ack:sent?.ack||'pending',peer_reply_ack:report.reply_ack,peer_observations:report.observations||{}};
     if(report.error||['unsent','unknown','expired'].includes(sent?.status))throw fail(report.error||'PROBE_SEND_UNCERTAIN');
     if(report.challenge_seen&&report.reply_sent&&reply){current.state=['server','device','read','played'].includes(current.sender_ack)?'sync_verified':'sync_verified_ack_pending';break;}
     if(transport.state(INSTANCE).status!=='authenticated')throw fail('PROBE_APP_DISCONNECTED');
