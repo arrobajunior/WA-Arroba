@@ -613,3 +613,8 @@ Validação local77testes aprovados/zero falhas (verificador, falsificação/esc
 ### 03/12/2026 — Relógio do manifesto e preparação entre contas
 
 A CI bootstrap da revisão 5865ee0 falhou em MANIFEST_INVALID: duas leituras sucessivas do relógio podiam produzir validade superior a uma hora por 1 ms. O manifesto agora captura um único instante; a restrição de validade foi preservada. Teste de regressão com relógio incremental passou (12 testes da suíte; a execução ampla anterior passou 45 testes). Nova CI deve ser conferida antes de deploy. A instância HOMOLOG ee1a4603 foi criada para o segundo número exclusivo (final 7700), ainda aguardando QR. Nenhum envio entre contas ou deploy novo realizado nesta etapa; produção intacta e executor automático desligado. O núcleo independente evidence-verifier está preparado somente em preparacao/executor-ia; integração, assinaturas operacionais e publicação OCI continuam pendentes.
+
+
+### 03/12/2026 — Orçamento do sandbox e segundo pareamento
+
+O painel confirmou ee1a4603 conectado ao número exclusivo final 7700, preservando 6abb881f e a ponta privada final 9612. CI PostgreSQL 47162716054 e bootstrap 47162702970 passaram. O sandbox 47162703091 terminou com um processo de teste morto por SIGKILL (transport-ownership), sem falha de asserção; pressão de memória é hipótese, não causa comprovada. O runner passa a executar um arquivo por vez, mantendo limites de memória/CPU/tempo, isolamento e todas as verificações; a nova CI deverá confirmar o resultado. Configuração cruzada e fontes estão preparadas no patch HOMOLOG 0fc66c60-8467-43f3-81bf-6975fd626b53; nenhum deploy foi aplicado ainda. Produção permanece online e intocada.
