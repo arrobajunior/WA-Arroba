@@ -494,3 +494,10 @@ Painel fe118c2740959e98c37195a5d69d205ee3578a1d: CI47125727369/job144321456415 S
 Aplicado patchHOMOLOG19bfcb68-8d3c-4f85-9767-7c900c746ad5,8mudanças de fonte apenas nos dois serviços existentes. WA-Homologadd01af0-3444-4d68-b715-b3bdb243bbba SUCCESS11:32:53.361; peer5e614417-7455-4576-b38e-bb7b108289fc SUCCESS11:32:53.513, ambos1réplica. Banco/WA-Reparo mesmosdeploys; produção4963ee6a-ce0b-45e4-86be-48dff1d0a116 intocada, semstaged/erros. AUTOMATION_ENABLED=false preservado.
 
 UIreal autenticadaMaster confirmou ponteprivada e estado logged_out com botão `Renovar sessão de teste / gerar novo QR`. Clique abriu confirmação `Renovar sessão de teste?`, explicando arquivo cifrado e número exclusivo. A confirmação final `Renovar e mostrar QR` foi deixada para o usuário, junto com a leitura no celular; NÃO afirmar que nova sessão/novoQR/pareamento já ocorreram nesta correção. Próximo: usuário confirmar renovação e escanear final9612; depois conferir conectado e auditoria peer.pairing_renewed. Nenhum envioWhatsApp feito nesta etapa; desafioreal/ACK/verificador/publicador/rollback ainda pendentes.
+
+
+## 03/12/2026 — pareamento independente confirmado após renovação
+
+Arroba informou conexão concluída. Conferência real no painelMaster, AdministraçãoGeral→IA e homologação→Atualizar conexão, confirmou `Número de teste conectado`, final9612. AbaSegurança confirmou auditoria persistida peer.pairing_renewed em11:35:25, registros78(solicitação) e79(concluída), autoriaArrobaHOMOLOG. Nenhum conteúdo de mensagens, QR ou credenciais foi consultado/copiadopara o histórico.
+
+A sessão anterior de teste6abb881f tem registro77,11:34:49, origemstartup_reconcile: não restabeleceu conexão nos60s de tolerância após reinício; isso é separado do novopeer que está conectado. NÃO afirmar que ambas as pontas estão conectadas. Próximo trabalho: conferir/recuperar só a sessão6abb881f se necessária e implementar coleta real de desafio/ACK/recebimento. Pareamento concluído NÃO comprova entrega nem automação completa. Produção não foi alterada; AUTOMATION_ENABLED=false continua noWA-Reparo.
