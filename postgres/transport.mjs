@@ -300,7 +300,17 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     if(closePromise)return closePromise;closing=true;for(const e of entries.values()){e.stopping=true;clearTimeout(e.timer);e.wake?.();endSocket(e,'Servidor encerrando.');}
     closePromise=(async()=>{await commands.idle();for(const e of [...entries.values()])await teardown(e);await Promise.allSettled([...work.values(),...hooks]);closed=true;entries.clear();mediaRelay.close();unsubscribe();transportOwners.delete(ownership);})();return closePromise;
   }
-  return {state,connect,disconnect,flush,restore,close,idle,me,restart,react,deleteMessage,operation,reset,suspend,
+  async function probeSelf(id,runId){
+    if(id!=='6abb881f'||!/^[a-f0-9]{24}$/.test(runId))throw fail('probe_target_refused','Teste restrito à instância exclusiva.');
+    const e=await required(id),number=String(e.socket.user?.id||'').split('@')[0].split(':')[0],jid=number+'@s.whatsapp.net';
+    if(!/^\d{6,20}$/.test(number)||!allowRecipient(jid))throw fail('probe_target_refused','Número de teste não autorizado.');
+    const messageId=randomBytes(12).toString('hex');
+    await db.transaction(async tx=>{await ownership.assert(tx);const allowed=await tx.get('SELECT i.active,u.active AS owner_active FROM instances i JOIN users u ON u.id=i.owner_id WHERE i.id=$1 FOR SHARE OF i,u',[id]);if(!allowed?.active||!allowed.owner_active)throw fail('probe_target_refused','Instância de teste indisponível.');
+      if((await tx.get("SELECT count(*) AS n FROM messages WHERE instance_id=$1 AND status IN ('queue','sending')",[id])).n>0)throw fail('probe_queue_busy','Aguarde a fila de teste esvaziar.');
+      await tx.run("INSERT INTO messages(id,instance_id,recipient,body,type,status,ack,created_at,reference_id,priority,payload,source_url) VALUES($1,$2,$3,$4,'chat','queue','pending',$5,$6,0,'{}','')",[messageId,id,number,'WA-HOMOLOG:'+runId,new Date(now()).toISOString(),'probe:'+runId]);
+    });fire(flush(id));return messageId;
+  }
+  return {probeSelf,state,connect,disconnect,flush,restore,close,idle,me,restart,react,deleteMessage,operation,reset,suspend,
     releaseRecovery:id=>commands.run(id,async()=>{await assertActive(id);const e=entries.get(id);if(!e||!valid(e)||e.status!=='authenticated')throw fail('not_authenticated','Validação de recuperação não concluída.');e.quarantined=false;fire(flush(id));}),
     cancelRecovery:(id,{disableReconnect=true}={})=>commands.run(id,async()=>{const e=entries.get(id);if(!e?.quarantined)return;await teardown(e);if(disableReconnect&&ownership.active()){await db.run('UPDATE instances SET auto_connect=0 WHERE id=$1',[id]);await notify(id,'disconnected','Validação automática interrompida. A sessão foi preservada.',{source:'transport_start'});}}),
     protocolVersion:()=>[...protocolVersion],

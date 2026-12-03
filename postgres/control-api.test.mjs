@@ -16,7 +16,7 @@ import {createPostgresInstances} from './instances.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 
-async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false,watchdogToken,withAi=false,peerClient}={}){
+async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false,watchdogToken,withAi=false,peerClient,probe}={}){
   const engine=new PGlite(),schema='wa_rehearsal_control';let clock=Date.parse('2026-11-19T18:00:00Z'),gate=Promise.resolve();
   await engine.exec('CREATE SCHEMA '+schema+';SET search_path TO '+schema+',pg_catalog');
   await engine.exec(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -32,7 +32,7 @@ async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGua
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port,origin=secure?base.replace('http:','https:'):base;
   if(withAlerts)alerts=createPostgresConnectionAlerts(store,{now:()=>clock,mailReady:()=>true,sendEmail:async value=>{sent.push(value);return {messageId:'synthetic-test'};}});
-  handler=await createPostgresControlApi({store,origin,alerts,guard,aiCenter:withAi?{list:async()=>({status:{mode:"diagnosis_only"},cases:[]}),test:async()=>({accepted:true})}:null,watchdogToken,peerClient,perOwnerLimit,now:()=>clock});
+  handler=await createPostgresControlApi({store,origin,alerts,guard,aiCenter:withAi?{list:async()=>({status:{mode:"diagnosis_only"},cases:[]}),test:async()=>({accepted:true})}:null,watchdogToken,peerClient,probe,perOwnerLimit,now:()=>clock});
   async function request(route,{method='GET',cookie,body,headers={}}={}){
     // fetch normalizes Host in this runtime; use the HTTP client to exercise a forged raw header.
     if(headers.Host)return new Promise((resolve,reject)=>{
@@ -51,6 +51,8 @@ test('peer pairing and QR are Master-only, CSRF protected and audited without QR
  let connected=0,renewed=0;const report={mode:'pairing_only',state:'idle',revision:'b'.repeat(40),phone_suffix:'0000',qr_available:false,code:0};
  const peerClient={configured:true,status:async()=>report,connect:async()=>{connected++;return report;},renew:async()=>{renewed++;return report;},qr:async()=>({qr:'data:image/png;base64,c3ludGhldGlj'})};
  const app=await fixture(t,{peerClient}),master=await app.login(),admin=await app.account(master,'AdminPeer','admin'),user=await app.account(master,'UserPeer');
+ assert.equal((await app.request('/api/general-admin/ai/peer/probe',{method:'POST',cookie:admin.cookie,body:{}})).status,403);
+ assert.equal((await app.request('/api/general-admin/ai/peer/probe',{method:'POST',cookie:master,body:{arbitrary:'message'}})).status,400);
  assert.equal((await app.request('/api/general-admin/ai/peer')).status,401);
  assert.equal((await app.request('/api/general-admin/ai/peer',{cookie:user.cookie})).status,403);
  assert.equal((await app.request('/api/general-admin/ai/peer',{cookie:admin.cookie})).body.enabled,true);

@@ -15,7 +15,7 @@ import {INSPECTION_PATHS,verifyInspectionHeaders} from '../automation/inspection
 
 // Preparatory router: not imported by server.mjs and never restores sessions on construction.
 // Explicit connection commands require an injected transport. false means another module owns the route.
-export async function createPostgresControlApi({store,origin,transport,state=transport?.state,alerts,guard,aiCenter,releaseFlow,inspectionQueue,inspectionSecret,peerClient,watchdogToken,relay,legacy=()=>null,now=Date.now,perOwnerLimit=50,onUserEnabled=async()=>{}}={}){
+export async function createPostgresControlApi({store,origin,transport,state=transport?.state,alerts,guard,aiCenter,releaseFlow,inspectionQueue,inspectionSecret,peerClient,probe,watchdogToken,relay,legacy=()=>null,now=Date.now,perOwnerLimit=50,onUserEnabled=async()=>{}}={}){
   let base;try{base=new URL(origin);}catch{throw new Error('INVALID_PUBLIC_ORIGIN');}
   if(!['http:','https:'].includes(base.protocol)||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw new Error('INVALID_PUBLIC_ORIGIN');
   const {db}=store,activity=createPostgresInstanceActivity(db,{now}),history=createPostgresIncidentHistory(db,{now}),branding=createPostgresBranding(db);
@@ -26,7 +26,7 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
     const path=(req.url||'/').split('?')[0],userMatch=path.match(/^\/api\/users\/([a-f0-9]{24})$/),instanceMatch=path.match(/^\/api\/instances\/([a-f0-9]{8})(?:\/(token|activity|credential-access|messages|qr|connect|disconnect|lifecycle))?$/),incidentMatch=path.match(/^\/api\/general-admin\/incidents\/(\d+)$/),assetMatch=path.match(/^\/brand-assets\/(positive|negative|favicon)\.png$/);
     const proposalMatch=path.match(/^\/api\/general-admin\/ai\/proposals\/([a-f0-9]{24})\/decision$/);
     const known=['/api/watchdog/settings','/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard','/api/general-admin/ai','/api/general-admin/ai/test','/api/general-admin/ai/proposals','/api/general-admin/ai/ci'].includes(path)||proposalMatch||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
-    const peerPath=['/api/general-admin/ai/peer','/api/general-admin/ai/peer/connect','/api/general-admin/ai/peer/qr','/api/general-admin/ai/peer/renew'].includes(path);
+    const peerPath=['/api/general-admin/ai/peer','/api/general-admin/ai/peer/connect','/api/general-admin/ai/peer/qr','/api/general-admin/ai/peer/renew','/api/general-admin/ai/peer/probe'].includes(path);
     if(!known&&!INSPECTION_PATHS.includes(path)&&path!=='/api/general-admin/ai/inspections'&&!peerPath)return false;
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
     try{
@@ -62,8 +62,10 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
         if(actor.role!=='admin')throw fail(403,'forbidden','Acesso administrativo necessário.');
         if(url.search)throw fail(400,'invalid_query','Use somente os comandos do painel.');
         if(path==='/api/general-admin/ai/peer'&&method==='GET'){json(res,200,peerClient?.configured?{enabled:true,...await peerClient.status()}:{enabled:false});return true;}
+        if(path.endsWith('/probe')&&method==='GET'){json(res,200,{enabled:!!probe,result:probe?await probe.status():null});return true;}
         if(!actor.is_master)throw fail(403,'master_required','Somente o Admin Master pode parear o número de teste.');
         if(!peerClient?.configured)throw fail(503,'peer_disabled','Ponta de teste ainda não habilitada.');
+        if(path.endsWith('/probe')&&method==='POST'){keys(await body(req),[]);if(!probe)throw fail(503,'probe_disabled','Ensaio ainda não habilitado.');json(res,202,await probe.start(actor,metadata.peer_ip));return true;}
         if((path.endsWith('/connect')||path.endsWith('/renew'))&&method==='POST'){
           keys(await body(req),[]);const status=await activity.run({actor:activity.userActor(actor),action:path.endsWith('/renew')?'peer.pairing_renewed':'peer.pairing_requested',source:'panel',peer_ip:metadata.peer_ip},()=>path.endsWith('/renew')?peerClient.renew():peerClient.connect(),r=>({state:r.state,revision:r.revision,mode:r.mode}));json(res,200,status);return true;
         }

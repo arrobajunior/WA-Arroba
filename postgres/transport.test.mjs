@@ -193,3 +193,7 @@ test('HOMOLOG recipient and webhook policies stop sends, reactions/deletes and d
  socket.ev.emit('messages.upsert',{type:'notify',messages:[{key:{id:'inbound-homolog',remoteJid:'5511888888888@s.whatsapp.net',fromMe:false},message:{conversation:'synthetic'},messageTimestamp:Math.floor(Date.now()/1000)}]});await f.transport.idle();assert.equal(f.hooks.length,0);
  await assert.rejects(f.transport.react(id,'inbound-homolog','👍'),e=>e.code==='test_recipient_blocked');await assert.rejects(f.transport.deleteMessage(id,'inbound-homolog'),e=>e.code==='test_recipient_blocked');assert.equal(socket.sends.length,0);
 });
+test('homolog self probe uses normal queue and refuses other instance or unlisted recipient',async t=>{
+ const f=await fixture(t,{allowRecipient:()=>true});await f.db.run('UPDATE instances SET id=$1 WHERE id=$2',['6abb881f',f.ids[0]]);const socket=await f.open('6abb881f');
+ await assert.rejects(f.transport.probeSelf('other','b'.repeat(24)));const id=await f.transport.probeSelf('6abb881f','b'.repeat(24));await f.transport.idle();const row=await f.db.get('SELECT * FROM messages WHERE id=$1',[id]);assert.equal(row.body,'WA-HOMOLOG:'+'b'.repeat(24));assert.equal(row.status,'sent');assert.equal(socket.sends.length,1);assert.equal(socket.sends[0].jid,'5511000000000@s.whatsapp.net');
+});
