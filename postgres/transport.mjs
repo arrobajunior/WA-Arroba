@@ -27,10 +27,12 @@ function describeMessage(msg) {
 }
 
 
-export function createPostgresTransport(store,{ownership,socketFactory=makeWASocket,waVersion,retryDelay=2000,mediaBaseUrl,mediaDownloader=downloadMediaMessage,mediaRelay=createMediaRelay(),legacyStorage=()=>null,mediaLoader=mediaInput,onConnectionState=async()=>{},webhookSender=null,webhookRetryMs=1500,onWebhookFailure=async()=>{},onSessionDiagnostic=async()=>{},allowRecipient=()=>true,allowWebhook=()=>true,now=Date.now}={}){
+export function createPostgresTransport(store,{ownership,socketFactory=makeWASocket,waVersion,retryDelay=2000,mediaBaseUrl,mediaDownloader=downloadMediaMessage,mediaRelay=createMediaRelay(),legacyStorage=()=>null,mediaLoader=mediaInput,onConnectionState=async()=>{},webhookSender=null,webhookRetryMs=1500,onWebhookFailure=async()=>{},onSessionDiagnostic=async()=>{},allowRecipient=()=>true,allowWebhook=()=>true,probeTarget,now=Date.now}={}){
   if(!ownership?.assert||!ownership?.active||!ownership?.onLost)throw new Error('TRANSPORT_OWNERSHIP_REQUIRED');
   if(!ownership.active())throw new Error('TRANSPORT_OWNERSHIP_LOST');
   if(waVersion!==undefined&&(!Array.isArray(waVersion)||waVersion.length!==3||waVersion[0]!==2||waVersion[1]!==3000||!Number.isInteger(waVersion[2])||waVersion[2]<100000||waVersion[2]>2147483647))throw Error('INVALID_WHATSAPP_VERSION');
+  if(probeTarget&&(!/^[a-f0-9]{8}$/.test(probeTarget.instanceId||'')||!/^\d{6,20}$/.test(probeTarget.sender||'')||!/^\d{6,20}$/.test(probeTarget.receiver||'')||probeTarget.sender===probeTarget.receiver))throw Error('PROBE_TARGET_INVALID');
+  const probeInstance=probeTarget?.instanceId||'6abb881f';
   let protocolVersion=Object.freeze([...(waVersion||DEFAULT_CONNECTION_CONFIG.version)]);
   if(transportOwners.has(ownership))throw new Error('TRANSPORT_ALREADY_STARTED');transportOwners.add(ownership);
   installSafeSessionLogs();
@@ -174,11 +176,11 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
         if(type==='notify'){cacheMessages(messages);for(const msg of messages)await handleIncoming(msg);return;}
         // Only the active self-probe may admit a fresh offline-sync reply.
         // General append/history messages retain their existing behavior.
-        if(type!=='append'||id!=='6abb881f'||!e.probeRun||now()>=e.probeRun.expires)return;
+        if(type!=='append'||id!==probeInstance||!e.probeRun||now()>=e.probeRun.expires)return;
         const normalize=value=>String(value||'').replace(/:\d+(?=@)/,'');
         const self=normalize(e.socket.user?.id),lid=normalize(e.socket.user?.lid);
         for(const msg of messages){const at=Number(msg.messageTimestamp)*1000,jid=normalize(msg.key?.remoteJid),alt=normalize(msg.key?.remoteJidAlt);
-          if(msg.key?.fromMe===true&&(jid===self||alt===self||(lid&&jid===lid))&&at>=now()-92000&&at<=now()+2000&&describeMessage(msg)?.body==='WA-HOMOLOG-REPLY:'+e.probeRun.id)await handleIncoming(msg);
+          if(msg.key?.fromMe===!probeTarget&&(probeTarget?(jid===probeTarget.receiver+'@s.whatsapp.net'||alt===probeTarget.receiver+'@s.whatsapp.net'):(jid===self||alt===self||(lid&&jid===lid)))&&at>=now()-92000&&at<=now()+2000&&describeMessage(msg)?.body==='WA-HOMOLOG-REPLY:'+e.probeRun.id)await handleIncoming(msg);
         }
       });
     }catch(error){e.status='disconnected';e.error='Falha ao iniciar conexão WhatsApp.';e.invalid=true;await e.auth?.invalidate();if(ownership.active()){await db.run('UPDATE instances SET auto_connect=0 WHERE id=$1',[id]);await notify(id,'disconnected',e.error,{source:'transport_start',reconnectAttempt:attempt});}throw error;}
@@ -311,13 +313,13 @@ export function createPostgresTransport(store,{ownership,socketFactory=makeWASoc
     closePromise=(async()=>{await commands.idle();for(const e of [...entries.values()])await teardown(e);await Promise.allSettled([...work.values(),...hooks]);closed=true;entries.clear();mediaRelay.close();unsubscribe();transportOwners.delete(ownership);})();return closePromise;
   }
   async function probeSelf(id,runId){
-    if(id!=='6abb881f'||!/^[a-f0-9]{24}$/.test(runId))throw fail('probe_target_refused','Teste restrito à instância exclusiva.');
-    const e=await required(id),number=String(e.socket.user?.id||'').split('@')[0].split(':')[0],jid=number+'@s.whatsapp.net';
-    if(!/^\d{6,20}$/.test(number)||!allowRecipient(jid))throw fail('probe_target_refused','Número de teste não autorizado.');
+    if(id!==probeInstance||!/^[a-f0-9]{24}$/.test(runId))throw fail('probe_target_refused','Teste restrito à instância exclusiva.');
+    const e=await required(id),number=String(e.socket.user?.id||'').split('@')[0].split(':')[0],recipient=probeTarget?.receiver||number,jid=recipient+'@s.whatsapp.net';
+    if(!/^\d{6,20}$/.test(number)||(probeTarget&&number!==probeTarget.sender)||!allowRecipient(jid))throw fail('probe_target_refused','Número de teste não autorizado.');
     const messageId=randomBytes(12).toString('hex');
     await db.transaction(async tx=>{await ownership.assert(tx);const allowed=await tx.get('SELECT i.active,u.active AS owner_active FROM instances i JOIN users u ON u.id=i.owner_id WHERE i.id=$1 FOR SHARE OF i,u',[id]);if(!allowed?.active||!allowed.owner_active)throw fail('probe_target_refused','Instância de teste indisponível.');
       if((await tx.get("SELECT count(*) AS n FROM messages WHERE instance_id=$1 AND status IN ('queue','sending')",[id])).n>0)throw fail('probe_queue_busy','Aguarde a fila de teste esvaziar.');
-      await tx.run("INSERT INTO messages(id,instance_id,recipient,body,type,status,ack,created_at,reference_id,priority,payload,source_url) VALUES($1,$2,$3,$4,'chat','queue','pending',$5,$6,0,'{}','')",[messageId,id,number,'WA-HOMOLOG:'+runId,new Date(now()).toISOString(),'probe:'+runId]);
+      await tx.run("INSERT INTO messages(id,instance_id,recipient,body,type,status,ack,created_at,reference_id,priority,payload,source_url) VALUES($1,$2,$3,$4,'chat','queue','pending',$5,$6,0,'{}','')",[messageId,id,recipient,'WA-HOMOLOG:'+runId,new Date(now()).toISOString(),'probe:'+runId]);
     });e.probeRun={id:runId,expires:now()+90000};fire(flush(id));return messageId;
   }
   return {probeSelf,state,connect,disconnect,flush,restore,close,idle,me,restart,react,deleteMessage,operation,reset,suspend,

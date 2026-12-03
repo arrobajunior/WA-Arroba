@@ -62,7 +62,7 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
     unsubscribe=ownership.onLost(()=>{phase='failed';void guard?.close().catch(()=>{});void aiCenter?.close().catch(()=>{});void alerts.close().catch(()=>{});void transport.close().catch(()=>{});void pause().catch(()=>{});});
     await transport.recoverInterrupted();await alerts.recoverInterrupted();
     const peerClient=createPeerClient(peerOptions);
-    if(peerClient.configured){probe=createHomologProbe({db:store.db,ownership,transport,peer:peerClient,revision:ciOptions.sourceSha});await probe.initialize();}
+    if(peerClient.configured){probe=createHomologProbe({db:store.db,ownership,transport,peer:peerClient,revision:ciOptions.sourceSha,crossProbe:peerOptions.crossProbe});await probe.initialize();}
     const control=await createPostgresControlApi({store,origin,transport,alerts,guard,aiCenter,releaseFlow,inspectionQueue,inspectionSecret:inspectionOptions.enabled?inspectionOptions.secret:undefined,peerClient,probe,watchdogToken,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
     const compatibility=createPostgresCompatibilityApi({store,transport,relay:mediaRelay,baseUrl:origin,legacy,activity});
     if(restoreConnections)await transport.restore();

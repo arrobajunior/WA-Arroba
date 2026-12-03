@@ -50,3 +50,6 @@ test('QR-paired credentials restore using Baileys me identity even without regis
  let made=0;const auth={state:{creds:{registered:false,me:{id:phone+'@s.whatsapp.net'}}},save:async()=>{},close:async()=>{}};
  const c=createPeerController({auth,phone,revision,version:[2,3000,1],socketFactory:()=>{made++;return {ev:new EventEmitter(),end:()=>{}};}});c.restore();assert.equal(made,1);await c.close();
 });
+test('configured cross-account sender is validated without changing the paired peer identity',()=>{
+ const config=peerConfig({...env(),PEER_APP_PHONE:'15551111111'});assert.equal(config.appPhone,'15551111111');assert.equal(config.phone,phone);assert.throws(()=>peerConfig({...env(),PEER_APP_PHONE:phone}));assert.throws(()=>peerConfig({...env(),PEER_APP_PHONE:'wrong'}));
+});

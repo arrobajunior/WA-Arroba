@@ -1,8 +1,9 @@
 import {randomBytes} from 'node:crypto';
 // Ephemeral, single-use self-chat challenge. No arbitrary recipient or message API.
-export function createPeerProbe({phone,revision,now=Date.now}={}){
- let run=null;
- const snapshot=()=>run?{mode:'same_account_sync',id:run.id,revision,started_at:run.started,expires_at:run.expires,challenge_seen:run.seen,challenge_id:run.challengeId,reply_sent:run.sent,reply_id:run.replyId,reply_ack:run.ack,error:run.error,observations:{...run.observations}}:null;
+export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now}={}){
+ if(!/^\d{6,20}$/.test(appPhone||''))throw Error('PEER_APP_PHONE_INVALID');
+ const cross=appPhone!==phone;let run=null;
+ const snapshot=()=>run?{mode:cross?'cross_account':'same_account_sync',id:run.id,revision,started_at:run.started,expires_at:run.expires,challenge_seen:run.seen,challenge_id:run.challengeId,reply_sent:run.sent,reply_id:run.replyId,reply_ack:run.ack,error:run.error,observations:{...run.observations}}:null;
  function arm(connected){
   if(!connected)throw Error('PEER_NOT_CONNECTED');
   if(run&&now()-run.started<120000)throw Error('PEER_PROBE_COOLDOWN');
@@ -16,16 +17,19 @@ export function createPeerProbe({phone,revision,now=Date.now}={}){
    const bump=k=>own.observations[k]=Math.min(1000,own.observations[k]+1);bump(type);
    const normalize=value=>String(value||'').replace(/:\d+(?=@)/,'');
    const jid=normalize(msg.key?.remoteJid),alt=normalize(msg.key?.remoteJidAlt),self=phone+'@s.whatsapp.net';
-   const selfChat=jid===self||alt===self||(socket.user?.lid&&jid===normalize(socket.user.lid));if(selfChat)bump('self');
+   let expectedChat=jid===self||alt===self||(socket.user?.lid&&jid===normalize(socket.user.lid));
+   if(cross){const expected=appPhone+'@s.whatsapp.net';expectedChat=jid===expected||alt===expected||(normalize(msg.key?.senderPn)===expected&&/@(s\.whatsapp\.net|lid)$/.test(jid));if(!expectedChat&&jid.endsWith('@lid'))try{expectedChat=normalize(await socket.signalRepository?.lidMapping?.getPNForLID?.(jid))===expected;}catch{}}
+   if(expectedChat)bump('self');
    let content=msg.message;for(let depth=0;depth<3;depth++){const inner=content?.ephemeralMessage?.message||content?.viewOnceMessage?.message||content?.deviceSentMessage?.message;if(!inner)break;content=inner;}
    if(!content)bump('unreadable');const text=content?.conversation??content?.extendedTextMessage?.text;if(text==='WA-HOMOLOG:'+own.id)bump('exact');
    // Offline self synchronization is delivered as append. Accept only a fresh,
    // armed nonce; the application additionally binds the real queued message ID.
    if(type==='append'){const at=Number(msg.messageTimestamp)*1000;if(!Number.isFinite(at)||at<own.started-2000||at>now()+2000)continue;}
-   if(!selfChat||msg.key?.fromMe!==true||text!=='WA-HOMOLOG:'+own.id)continue;
+   if(!expectedChat||msg.key?.fromMe!==!cross||text!=='WA-HOMOLOG:'+own.id)continue;
    if(!/^[A-Za-z0-9_-]{1,160}$/.test(msg.key?.id||''))continue;
+   if(run!==own||own.seen||!live())return;
    own.seen=true;own.challengeId=msg.key.id;
-   try{const result=await socket.sendMessage(self,{text:'WA-HOMOLOG-REPLY:'+own.id});if(run!==own)return;const id=result?.key?.id;if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,160}$/.test(id))throw Error();own.replyId=id;own.sent=true;}catch{own.error='PEER_REPLY_FAILED';}return;
+   try{const result=await socket.sendMessage(appPhone+'@s.whatsapp.net',{text:'WA-HOMOLOG-REPLY:'+own.id});if(run!==own)return;const id=result?.key?.id;if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,160}$/.test(id))throw Error();own.replyId=id;own.sent=true;}catch{own.error='PEER_REPLY_FAILED';}return;
   }
  }
  function acknowledge(updates){if(!live())return;for(const v of updates||[])if(run.replyId&&v.key?.id===run.replyId&&v.key?.fromMe===true&&Number.isInteger(v.update?.status)&&v.update.status>=0&&v.update.status<=5)run.ack=Math.max(run.ack,v.update.status);}

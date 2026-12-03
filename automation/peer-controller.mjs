@@ -2,9 +2,9 @@ import {createPeerProbe} from './peer-probe.mjs';
 import makeWASocket,{Browsers} from '@whiskeysockets/baileys';
 import pino from 'pino';
 import QRCode from 'qrcode';
-export function createPeerController({auth,phone,revision,version,socketFactory=makeWASocket,qrImage=qr=>QRCode.toDataURL(qr,{width:320,margin:2}),now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onState=()=>{},onFatal=()=>{}}={}){
+export function createPeerController({auth,phone,appPhone=phone,revision,version,socketFactory=makeWASocket,qrImage=qr=>QRCode.toDataURL(qr,{width:320,margin:2}),now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onState=()=>{},onFatal=()=>{}}={}){
  if(!auth||!/^\d{6,20}$/.test(phone||'')||!/^[a-f0-9]{40}$/.test(revision||'')||!Array.isArray(version)||version.length!==3)throw Error('PEER_CONFIG_INVALID');
- const probe=createPeerProbe({phone,revision,now});
+ const probe=createPeerProbe({phone,appPhone,revision,now});
  let socket,phase='idle',code=0,qr=null,qrUntil=0,generation=0,qrGeneration=0,stopped=false,retries=0,restarts=0,renewing=false,timer;
  const status=()=>({mode:'pairing_only',state:phase,revision,phone_suffix:phone.slice(-4),qr_available:phase==='qr'&&qr!==null&&now()<qrUntil,code});
  const change=(next,errorCode=0)=>{phase=next;code=Number.isInteger(errorCode)&&errorCode>=0&&errorCode<=999?errorCode:0;if(next!=='qr'){qr=null;qrUntil=0;}onState({state:phase,code});};

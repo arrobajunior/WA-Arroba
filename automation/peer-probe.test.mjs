@@ -20,3 +20,16 @@ test('fresh append self-sync with device-qualified LID is accepted while stale h
  const msg={key:{id:'append-challenge',remoteJid:'12345@lid',fromMe:true},messageTimestamp:now/1000,message:{deviceSentMessage:{message:{conversation:'WA-HOMOLOG:'+run.id}}}};
  await c.observe(socket,{type:'append',messages:[{...msg,messageTimestamp:(now-10000)/1000}]},true);assert.equal(sends,0);await c.observe(socket,{type:'append',messages:[msg]},true);assert.equal(sends,1);assert.equal(c.snapshot().challenge_id,'append-challenge');assert.equal(c.snapshot().observations.append,2);
 });
+test('cross-account probe only accepts the configured remote sender and responds to that account',async()=>{
+ const phone='15550000000',appPhone='15551111111',c=createPeerProbe({phone,appPhone,revision}),run=c.arm(true),sends=[];
+ const socket={user:{lid:'own@lid'},sendMessage:async(jid,body)=>{sends.push({jid,body});return{key:{id:'external-reply'}};}};
+ const msg={key:{id:'external-challenge',remoteJid:appPhone+'@s.whatsapp.net',fromMe:false},message:{conversation:'WA-HOMOLOG:'+run.id}};
+ await c.observe(socket,{type:'notify',messages:[{...msg,key:{...msg.key,fromMe:true}},{...msg,key:{...msg.key,remoteJid:'15552222222@s.whatsapp.net'}},{...msg,key:{...msg.key,remoteJid:'123@g.us',senderPn:appPhone+'@s.whatsapp.net'}}]},true);assert.equal(sends.length,0);
+ await c.observe(socket,{type:'notify',messages:[msg]},true);assert.equal(c.snapshot().mode,'cross_account');assert.equal(c.snapshot().challenge_seen,true);assert.equal(sends.length,1);assert.equal(sends[0].jid,appPhone+'@s.whatsapp.net');
+});
+test('concurrent LID resolution cannot send duplicate cross-account replies',async()=>{
+ const appPhone='15551111111',c=createPeerProbe({phone,appPhone,revision}),run=c.arm(true);let release,sends=0;const gate=new Promise(r=>release=r);
+ const socket={user:{},signalRepository:{lidMapping:{getPNForLID:async()=>{await gate;return appPhone+'@s.whatsapp.net';}}},sendMessage:async()=>{sends++;return{key:{id:'one-reply'}};}};
+ const msg={key:{id:'one-challenge',remoteJid:'123@lid',fromMe:false},message:{conversation:'WA-HOMOLOG:'+run.id}};
+ const a=c.observe(socket,{type:'notify',messages:[msg]},true),b=c.observe(socket,{type:'notify',messages:[msg]},true);release();await Promise.all([a,b]);assert.equal(sends,1);
+});
