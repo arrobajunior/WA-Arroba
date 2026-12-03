@@ -1,10 +1,10 @@
 import {createPublicKey,createHash,verify} from 'node:crypto';
 import {REPOSITORY,PROJECT,TARGETS,EDITABLE,sha,jobId,error} from './policy.mjs';
+import {canonicalBytes,bindOciManifest} from './oci-manifest.mjs';
 const digest=v=>/^sha256:[a-f0-9]{64}$/.test(v||'');
 const uuid=v=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v||'');
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join()===keys.sort().join();
-const canonical=v=>JSON.stringify(v,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(k=>[k,item[k]])):item);
-export const evidenceBytes=payload=>Buffer.from(canonical(payload));
+export const evidenceBytes=canonicalBytes;
 function key(pem){const k=createPublicKey(pem);if(k.asymmetricKeyType!=='ed25519')throw error('VERIFIER_KEY_INVALID');return k;}
 function signed(envelope,publicKey){
  if(!exact(envelope,['payload','signature'])||typeof envelope.signature!=='string'||!/^[A-Za-z0-9+/]{86}==$/.test(envelope.signature)||evidenceBytes(envelope.payload).length>12000)throw error('EVIDENCE_SIGNATURE_INVALID');
@@ -33,8 +33,8 @@ export function createEvidenceVerifier({buildPublicKey,peerPublicKey,workflowBlo
   // Re-read the mutable platform baseline after all evidence awaits.
   const [latestH,latestP]=await Promise.all([platform.homolog(),platform.production()]);
   if(!context(latestH,'homolog')||!context(latestP,'production')||latestH.deployment_id!==h.deployment_id||latestH.sha!==h.sha||latestH.image_digest!==h.image_digest||latestP.deployment_id!==p.deployment_id||latestP.sha!==p.sha||latestP.image_digest!==p.image_digest)throw error('VERIFICATION_BASE_CHANGED');
-  const binding={...request,source_tree:candidate.source_tree,artifact_kind:'oci_image',build_attestation_hash:createHash('sha256').update(evidenceBytes(buildEnvelope)).digest('hex'),peer_receipt_hash:createHash('sha256').update(evidenceBytes(probeEnvelope)).digest('hex'),ci_workflow_blob:workflowBlob,probe_completed_at:r.completed_at,ci_run_id:ci.run_id,ci_attempt:ci.attempt,homolog_deployment_id:h.deployment_id,production_deployment_id:p.deployment_id,checked_at:new Date(now()).toISOString(),expires_at:new Date(now()+900000).toISOString(),checks:{unit:true,isolated_boot:true,whatsapp_send_ack:true,whatsapp_receive:true},synthetic:false};
-  return {...binding,manifest_hash:createHash('sha256').update(evidenceBytes(binding)).digest('hex')};
+  const checkedAt=now();
+  return bindOciManifest({...request,base_artifact_digest:p.image_digest,source_tree:candidate.source_tree,artifact_kind:'oci_image',build_attestation_hash:createHash('sha256').update(evidenceBytes(buildEnvelope)).digest('hex'),peer_receipt_hash:createHash('sha256').update(evidenceBytes(probeEnvelope)).digest('hex'),ci_workflow_blob:workflowBlob,probe_completed_at:r.completed_at,ci_run_id:ci.run_id,ci_attempt:ci.attempt,homolog_deployment_id:h.deployment_id,production_deployment_id:p.deployment_id,checked_at:new Date(checkedAt).toISOString(),expires_at:new Date(checkedAt+900000).toISOString(),checks:{unit:true,isolated_boot:true,whatsapp_send_ack:true,whatsapp_receive:true},synthetic:false});
  }
  return {check};
 }

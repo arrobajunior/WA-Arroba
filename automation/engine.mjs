@@ -51,7 +51,11 @@ export function createRepairEngine({store,planner,github,homolog,probe,now=Date.
  async function recover(){for(const j of await store.inflight())if(['planning','creating_candidate','deploying_homolog','probing'].includes(j.state))await store.transition(j,'review_required',{failure_code:'PROCESS_INTERRUPTED'},'repair.interrupted');}
  return {enqueue,tick,recover};
 }
-export function createPublishEngine({store,github,homolog,production,verifyProbe,now=Date.now}={}){
+// Canonical publisher now requires verified OCI evidence and an image-only
+// adapter. Retain the old algorithm under an explicit test-only name while its
+// historical regression coverage is migrated; never compose it in a service.
+export {createOciPublisher as createPublishEngine} from './oci-publisher.mjs';
+export function createLegacyTestPublishEngine({store,github,homolog,production,verifyProbe,now=Date.now}={}){
  async function verify(job){
   if(!jobId(job?.id)||job.state!=='tested'||job.synthetic||!Number.isFinite(Date.parse(job.checked_at))||now()-Date.parse(job.checked_at)>1800000)throw error('PUBLISH_TESTS_REQUIRED');
   const candidate=await github.verifyCandidate({id:job.id,baseSha:job.base_homolog_sha,candidateSha:job.candidate_sha});
