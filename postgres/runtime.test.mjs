@@ -104,3 +104,8 @@ test('diagnostic key uses exact OPEN_AI_KEY name, needs explicit activation and 
  const enabled=await postgresRuntimeConfig({...env,OPEN_AI_KEY:'synthetic-only',WA_AI_ENABLED:'true'});assert.equal(enabled.options.aiOptions.enabled,true);
  await assert.rejects(postgresRuntimeConfig({...env,WA_AI_ENABLED:'yes'}));await assert.rejects(postgresRuntimeConfig({...env,OPENAI_DIAGNOSTIC_MODEL:'https://untrusted.test'}));
 });
+test('cross-account target is complete, distinct, allowlisted and confined to exact HOMOLOG',async()=>{
+ const cfg={...env,PROBE_PEER_ENABLED:'true',PEER_BRIDGE_SECRET:'b'.repeat(64),PUBLIC_URL:'https://wa-homolog-homolog.up.railway.app',DATA_DIR:'/app/data',RAILWAY_ENVIRONMENT_ID:'a85be781-cc85-4f7d-91f5-da9d00c7c417',RAILWAY_SERVICE_ID:'7648aac8-b2b6-4411-8e15-5bb79b894a2b',WA_RUNTIME_MODE:'homolog',HOMOLOG_TEST_PHONES:'15550000000,15551111111',HOMOLOG_PROBE_INSTANCE_ID:'eeee0001',HOMOLOG_PROBE_SENDER_PHONE:'15550000000',HOMOLOG_PROBE_RECEIVER_PHONE:'15551111111'};
+ const result=await postgresRuntimeConfig(cfg);assert.equal(result.options.peerOptions.crossProbe.instanceId,'eeee0001');assert.equal(result.options.transportOptions.probeTarget.receiver,'15551111111');
+ for(const patch of [{RAILWAY_ENVIRONMENT_ID:'production'},{PROBE_PEER_ENABLED:'false'},{HOMOLOG_PROBE_INSTANCE_ID:undefined},{HOMOLOG_PROBE_RECEIVER_PHONE:'15550000000'},{HOMOLOG_TEST_PHONES:'15550000000'}])await assert.rejects(postgresRuntimeConfig({...cfg,...patch}));
+});
