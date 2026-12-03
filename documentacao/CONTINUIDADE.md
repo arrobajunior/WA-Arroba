@@ -4,7 +4,7 @@ Atualizado em 03/12/2026 (horários de Brasília). Leia este arquivo, README.md,
 
 ## Ponto de retomada mais recente
 
-Pareamento da ponta independente final9612 bloqueado após515 sem retomada e401 posterior. Correção de recuperação e renovação Master preparada; consultar último registro. Não renovar chaves nem tocar produção. NovoCI/deploy/QR ainda pendentes.
+Correção de recuperação515/restauraçãoQR/renovaçãoMaster implantada e CIaprovado em03/12 às11:32. Painel mostra botão de renovar sessão; confirmação final e leituraQR aguardam usuário. Produção intacta, AUTOMATION_ENABLED=false. Consultar último registro; ainda sem pareamento/prova deenvio/ACK.
 
 ## Última validação comprovada do painel HOMOLOG
 
@@ -255,3 +255,12 @@ Logs do WA-Probe-Peer: expirações QR/408 entre10:30 e10:41; nova leitura11:11:
 Correção preparada: orçamento reinicia em pedido humano; reinício515 tem limite próprio e aguarda persistência das credenciais; eventos de sockets encerrados são invalidados. Sessão401/440 não é apagada automaticamente: novo comando exclusivo Master/CSRF/HMAC permite renovação explicitamente confirmada no painel, arquivando a sessão cifrada anterior, preservando master.key, com limite5arquivos. Não renova sessão conectada, bloqueio por número errado ou dados corrompidos. Registro de auditoria peer.pairing_renewed inclui autoria/resultado, sem QR/segredos.
 
 Testes locais:23 aprovados na primeira suíte (peer/auth/API), teste HTTP Master/CSRF/auditoria de renovação posteriormente aprovado; regressões de orçamento/515/persistência/renovação concorrente aprovadas. CI de imagens/deploy e novo QR ainda pendentes nesta gravação. Nenhuma sessão de produção alterada. Automação completa e desafio real/ACK continuam pendentes.
+
+
+## 03/12/2026,11:32 Brasília — correção do pareamento implantada
+
+Painel fe118c2740959e98c37195a5d69d205ee3578a1d: CI47125727369/job144321456415 SUCCESS, todas as etapas (imagens e PostgreSQL/TLS real) aprovadas. Peer2235811055d2504d84e3516f4eb189ca7914576b: CI47126061854/job144322671903 SUCCESS, todas as etapas incluindo smoke privado/trava/encerramento. Correção adicional restaura credenciais QR pela identidade `me.id`, porque a biblioteca não usa exclusivamente o flag registered nesse fluxo; regressão local aprovada. Suíte direcionada final peer/auth10aprovados; runtime+peer/auth25aprovados na revisão anterior e HTTPMaster/CSRF/renovação aprovado.
+
+Aplicado patchHOMOLOG19bfcb68-8d3c-4f85-9767-7c900c746ad5,8mudanças de fonte apenas nos dois serviços existentes. WA-Homologadd01af0-3444-4d68-b715-b3bdb243bbba SUCCESS11:32:53.361; peer5e614417-7455-4576-b38e-bb7b108289fc SUCCESS11:32:53.513, ambos1réplica. Banco/WA-Reparo mesmosdeploys; produção4963ee6a-ce0b-45e4-86be-48dff1d0a116 intocada, semstaged/erros. AUTOMATION_ENABLED=false preservado.
+
+UIreal autenticadaMaster confirmou ponteprivada e estado logged_out com botão `Renovar sessão de teste / gerar novo QR`. Clique abriu confirmação `Renovar sessão de teste?`, explicando arquivo cifrado e número exclusivo. A confirmação final `Renovar e mostrar QR` foi deixada para o usuário, junto com a leitura no celular; NÃO afirmar que nova sessão/novoQR/pareamento já ocorreram nesta correção. Próximo: usuário confirmar renovação e escanear final9612; depois conferir conectado e auditoria peer.pairing_renewed. Nenhum envioWhatsApp feito nesta etapa; desafioreal/ACK/verificador/publicador/rollback ainda pendentes.
