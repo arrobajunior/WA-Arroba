@@ -1,3 +1,7 @@
+# Aviso de continuidade — atualizado em 03/12/2026
+
+Leia [ESTADO-ATUAL.md](ESTADO-ATUAL.md) antes de continuar. As seções abaixo foram preservadas como histórico; PostgreSQL já está em produção e o desenvolvimento atual está nas branches indicadas no índice.
+
 # Continuidade — WA-Arroba
 
 Atualização: 18/11/2026. Repositório: arrobajunior/WA-Arroba.

@@ -79,3 +79,8 @@
 - Monitoramento inativo não dispara alertas; queda aberta termina por desativação, separada de recuperação real.
 - 64 testes automatizados aprovados. Ver INSTANCIAS.md. Publicação/implantação e homologação real são etapas distintas; verificar commit e status Railway antes de afirmar implantação.
 - Implantação anterior da tolerância de 60s: SUCCESS (2c4d98d9-0f26-454f-a1bb-cb2ebb30ae0e, commit 7351d1b).
+
+
+## 03/12/2026 — Índice para continuidade atualizado
+
+Atualização apenas de documentação: ver [ESTADO-ATUAL.md](ESTADO-ATUAL.md), que indica as branches atuais, a migração já realizada para PostgreSQL, o teste real entre contas e as pendências da automação. Nenhum código de aplicação, deploy, volume ou variável alterado nesta atualização da main. O histórico técnico corrente continua na branch preparacao/executor-ia.

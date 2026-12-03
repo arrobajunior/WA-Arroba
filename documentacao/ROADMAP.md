@@ -91,3 +91,8 @@ Não foi feita atualização da biblioteca Baileys.
 - [x] 64 testes automatizados aprovados.
 - [ ] Conferir implantação deste recurso e homologar com instância de teste autorizada; reativar não conecta sozinho.
 - [ ] Registrar resultados operacionais futuros sem tokens nem dados pessoais.
+
+
+## 03/12/2026 — Índice para continuidade atualizado
+
+Atualização apenas de documentação: ver [ESTADO-ATUAL.md](ESTADO-ATUAL.md), que indica as branches atuais, a migração já realizada para PostgreSQL, o teste real entre contas e as pendências da automação. Nenhum código de aplicação, deploy, volume ou variável alterado nesta atualização da main. O histórico técnico corrente continua na branch preparacao/executor-ia.
