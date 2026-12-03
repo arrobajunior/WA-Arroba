@@ -26,7 +26,7 @@ export function createHomologProbe({db,ownership,transport,peer,revision,now=Dat
    if(latest&&now()-Date.parse(latest.created_at)<120000)throw fail('PROBE_COOLDOWN',429);
    context=await activity.begin({actor:activity.userActor(actor),action:'probe.requested',source:'panel',peer_ip:peerIp,details:{mode:'same_account_sync',revision}});
    const armed=await peer.armProbe();
-   if(!armed||Math.abs(now()-armed.started_at)>15000||armed.expires_at<=now()||armed.challenge_seen||armed.reply_sent||armed.reply_id)throw fail('PROBE_ARM_INVALID');
+   if(!armed||Math.abs(now()-armed.started_at)>15000||armed.expires_at<=now()||armed.challenge_seen||armed.challenge_id||armed.reply_sent||armed.reply_id)throw fail('PROBE_ARM_INVALID');
    current={mode:'same_account_sync',state:'running',id:armed.id,revision,peer_revision:armed.revision,started_at:armed.started_at,finished_at:null,challenge_seen:false,reply_received:false,sender_ack:'pending',peer_reply_ack:0,error:null};
    const messageId=await transport.probeSelf(INSTANCE,armed.id);
    job=observe(armed,messageId,context);return {...current};
@@ -37,8 +37,9 @@ export function createHomologProbe({db,ownership,transport,peer,revision,now=Dat
    while(!closed&&now()<armed.expires_at){
     await ownership.assert(db);const report=await peer.probeReport();
     if(!report||report.id!==armed.id||report.revision!==armed.revision||report.started_at!==armed.started_at||report.expires_at!==armed.expires_at)throw fail('PROBE_REPORT_CHANGED');
-    const sent=await db.get('SELECT status,ack FROM messages WHERE id=$1 AND instance_id=$2',[messageId,INSTANCE]);
+    const sent=await db.get('SELECT status,ack,provider_id FROM messages WHERE id=$1 AND instance_id=$2',[messageId,INSTANCE]);
     const reply=report.reply_id?await db.get('SELECT id FROM messages WHERE instance_id=$1 AND provider_id=$2 AND body=$3 AND created_at>=$4 LIMIT 1',[INSTANCE,report.reply_id,'WA-HOMOLOG-REPLY:'+armed.id,new Date(armed.started_at-2000).toISOString()]):null;
+    if(report.challenge_seen&&report.challenge_id!==sent?.provider_id)throw fail('PROBE_CHALLENGE_MISMATCH');
     current={...current,challenge_seen:report.challenge_seen,reply_received:Boolean(reply),sender_ack:sent?.ack||'pending',peer_reply_ack:report.reply_ack};
     if(report.error||['unsent','unknown','expired'].includes(sent?.status))throw fail(report.error||'PROBE_SEND_UNCERTAIN');
     if(report.challenge_seen&&report.reply_sent&&reply){current.state=['server','device','read','played'].includes(current.sender_ack)?'sync_verified':'sync_verified_ack_pending';break;}
