@@ -1,0 +1,53 @@
+name: Private WhatsApp test peer readiness
+on:
+  push:
+    branches: [preparacao/executor-ia]
+    paths: ['automation/peer*', 'automation/probe-auth*', 'postgres/control-api*', 'postgres/runtime*', 'postgres/server.mjs', 'Dockerfile.peer', 'Dockerfile.homolog', 'scripts/*probe.mjs', 'scripts/check-peer-image.mjs', 'package*.json', '.github/workflows/peer-readiness.yml']
+permissions:
+  contents: read
+concurrency:
+  group: peer-readiness-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  private-peer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - name: Install locked dependencies and test private authentication and Master permissions
+        run: |
+          git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+          npm ci --ignore-scripts
+          node --test --test-concurrency=2 automation/peer.test.mjs automation/probe-auth.test.mjs postgres/control-api.test.mjs postgres/runtime.test.mjs
+      - name: Build reviewed peer and panel images
+        run: |
+          docker build -f Dockerfile.peer -t wa-peer:ci .
+          docker build -f Dockerfile.homolog -t wa-peer-panel:ci .
+      - name: Refuse implicit activation
+        run: |
+          if docker run --rm --network none wa-peer:ci; then exit 1; fi
+      - name: Verify synthetic pairing-only image, private API and exclusive volume lock
+        run: |
+          set -euo pipefail
+          docker run -d --name wa-peer-ci --user 0 --network none --read-only --cap-drop ALL --cap-add CHOWN --cap-add FOWNER --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges \
+            --tmpfs /app/data:uid=0,gid=0,mode=0700,size=33554432,noexec,nosuid,nodev \
+            -e RAILWAY_PROJECT_ID=aaa52ca9-db93-4190-8841-62ce4971395c \
+            -e RAILWAY_ENVIRONMENT_ID=a85be781-cc85-4f7d-91f5-da9d00c7c417 \
+            -e RAILWAY_SERVICE_ID=08a24b04-6cfe-4dca-a7e7-140c64f1fca4 \
+            -e RAILWAY_GIT_COMMIT_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+            -e PEER_RUNTIME_ENABLED=true \
+            -e PEER_BRIDGE_SECRET=1111111111111111111111111111111111111111111111111111111111111111 \
+            -e PEER_TEST_PHONE=15550000000 -e WA_WEB_VERSION=2.3000.1031640065 wa-peer:ci
+          # The image remains read-only: execute the reviewed script via stdin without a host mount.
+          docker exec -i --user 1000 -w /app wa-peer-ci node --input-type=module < scripts/check-peer-image.mjs
+          docker stop --time 10 wa-peer-ci
+          test "$(docker inspect -f '{{.State.ExitCode}}' wa-peer-ci)" = 0
+      - name: Clean synthetic peer
+        if: always()
+        run: docker rm -f wa-peer-ci || true

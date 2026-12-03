@@ -6,6 +6,12 @@ import {spawn} from 'node:child_process';
 import {postgresRuntimeConfig,runPostgresRuntime} from './runtime.mjs';
 const env={PG_RUNTIME_ENABLED:'true',DATABASE_URL:'postgres://synthetic:secret@localhost/test',PUBLIC_URL:'http://localhost:3210',DATA_DIR:'/synthetic/key'};
 const logger=()=>({messages:[],info(value){this.messages.push(value);},error(value){this.messages.push(value);}});
+test('peer proxy is opt-in only in exact HOMOLOG and requires a distinct bridge secret',async()=>{
+ const cfg={...env,PROBE_PEER_ENABLED:'true',PEER_BRIDGE_SECRET:'b'.repeat(64),PUBLIC_URL:'https://wa-homolog-homolog.up.railway.app',DATA_DIR:'/app/data',RAILWAY_ENVIRONMENT_ID:'a85be781-cc85-4f7d-91f5-da9d00c7c417',RAILWAY_SERVICE_ID:'7648aac8-b2b6-4411-8e15-5bb79b894a2b',WA_RUNTIME_MODE:'homolog'};
+ assert.equal((await postgresRuntimeConfig(cfg)).options.peerOptions.enabled,true);
+ for(const patch of [{RAILWAY_ENVIRONMENT_ID:'production'},{PEER_BRIDGE_SECRET:undefined},{REPAIR_BRIDGE_SECRET:'b'.repeat(64)},{PROBE_PEER_ENABLED:'yes'}])await assert.rejects(postgresRuntimeConfig({...cfg,...patch}));
+ assert.equal((await postgresRuntimeConfig(env)).options.peerOptions.enabled,false);
+});
 test('inspection bridge cannot be enabled outside exact HOMOLOG context or without its own secret',async()=>{
  const cfg={...env,REPAIR_INSPECTIONS_ENABLED:'true',REPAIR_BRIDGE_SECRET:'a'.repeat(64),PUBLIC_URL:'https://wa-homolog-homolog.up.railway.app',DATA_DIR:'/app/data',RAILWAY_ENVIRONMENT_ID:'a85be781-cc85-4f7d-91f5-da9d00c7c417',RAILWAY_SERVICE_ID:'7648aac8-b2b6-4411-8e15-5bb79b894a2b',WA_RUNTIME_MODE:'homolog'};
  assert.equal((await postgresRuntimeConfig(cfg)).options.inspectionOptions.enabled,true);

@@ -1,0 +1,33 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {EventEmitter} from 'node:events';
+import {PEER_CONTEXT,peerConfig} from './peer-config.mjs';
+import {createPeerController} from './peer-controller.mjs';
+import {createPeerServer} from './peer-runtime.mjs';
+import {peerHeaders,verifyPeerRequest,peerEnvelope,verifyPeerEnvelope,createPeerClient} from './peer-protocol.mjs';
+const secret='1'.repeat(64),revision='a'.repeat(40),phone='15550000000',clock=()=>1796290000000;
+const env=()=>({RAILWAY_PROJECT_ID:PEER_CONTEXT.project,RAILWAY_ENVIRONMENT_ID:PEER_CONTEXT.environment,RAILWAY_SERVICE_ID:PEER_CONTEXT.service,PEER_RUNTIME_ENABLED:'true',DATA_DIR:'/app/data',PORT:'3210',PEER_BRIDGE_SECRET:secret,PEER_TEST_PHONE:phone,WA_WEB_VERSION:'2.3000.1031640065',RAILWAY_GIT_COMMIT_SHA:revision});
+test('peer only starts in its exact isolated context without administrative credentials',()=>{
+ assert.equal(peerConfig(env()).phone,phone);
+ for(const patch of [{RAILWAY_ENVIRONMENT_ID:'production'},{RAILWAY_SERVICE_ID:'other'},{PEER_RUNTIME_ENABLED:'false'},{DATA_DIR:'/app/production'},{WA_WEB_VERSION:''},{GITHUB_TOKEN:'synthetic'},{DATABASE_URL:'synthetic'},{OPEN_AI_KEY:'synthetic'},{SES_SMTP_PASS:'synthetic'}])assert.throws(()=>peerConfig({...env(),...patch}));
+});
+test('private request and response signatures bind action, fresh nonce, content and time',()=>{
+ const path='/internal/peer/qr',h=peerHeaders(secret,path,{now:clock});const nonce=verifyPeerRequest(secret,path,h,{now:clock});assert.equal(nonce,h['x-peer-nonce']);
+ for(const args of [[secret,'/internal/peer/connect',h,{now:clock}],[secret,path,{...h,'x-peer-nonce':'2'.repeat(24)},{now:clock}],[secret,path,h,{now:()=>clock()+60001}]])assert.throws(()=>verifyPeerRequest(...args));
+ const envelope=peerEnvelope(secret,nonce,{qr:null},{now:clock});assert.deepEqual(verifyPeerEnvelope(secret,nonce,envelope,{now:clock}),{qr:null});assert.throws(()=>verifyPeerEnvelope(secret,nonce,{...envelope,data:{qr:'forged'}},{now:clock}));assert.throws(()=>verifyPeerEnvelope(secret,'2'.repeat(24),envelope,{now:clock}));
+});
+test('controller does not connect until requested, reuses socket, rejects wrong number, expires QR and never logs out',async()=>{
+ let made=0,ended=0,logout=0,saved=0,time=clock();const ev=new EventEmitter(),socket={ev,user:{id:phone+':2@s.whatsapp.net'},end:()=>ended++,logout:()=>logout++};
+ const auth={state:{creds:{registered:false}},save:async()=>saved++,close:async()=>{}};
+ const c=createPeerController({auth,phone,revision,version:[2,3000,1031640065],socketFactory:()=>{made++;return socket;},qrImage:async()=> 'data:image/png;base64,c3ludGhldGlj',now:()=>time});
+ c.restore();assert.equal(made,0);c.connect();c.connect();assert.equal(made,1);ev.emit('creds.update',{});ev.emit('connection.update',{qr:'synthetic-not-for-pairing'});await Promise.resolve();assert.ok(c.qr().qr);time+=45001;assert.equal(c.qr().qr,null);
+ ev.emit('connection.update',{connection:'open'});assert.equal(c.status().state,'connected');assert.equal(saved,1);assert.ok(!JSON.stringify(c.status()).includes(phone));await c.close();assert.equal(ended,1);assert.equal(logout,0);
+ const wrong=createPeerController({auth,phone,revision,version:[2,3000,1031640065],socketFactory:()=>({ev,user:{id:'15559999999@s.whatsapp.net'},end:()=>ended++})});wrong.connect();ev.emit('connection.update',{connection:'open'});assert.equal(wrong.status().state,'blocked');await wrong.close();
+});
+test('private peer API refuses unsigned requests and replay; client authenticates reports and cannot request arbitrary actions',async t=>{
+ let connections=0;const config={secret,port:0};const report={mode:'pairing_only',state:'idle',revision,phone_suffix:'0000',qr_available:false,code:0};const controller={status:()=>report,qr:()=>({qr:null}),connect:()=>{connections++;return report;},close:async()=>{}};
+ const runtime=await createPeerServer({config,controller,host:'127.0.0.1',now:clock});t.after(()=>runtime.close());const origin='http://127.0.0.1:'+runtime.server.address().port;
+ assert.equal((await fetch(origin+'/health')).status,200);assert.equal((await fetch(origin+'/send',{method:'POST'})).status,404);assert.equal((await fetch(origin+'/internal/peer/status',{method:'POST',body:'{}',headers:{'content-type':'application/json'}})).status,401);
+ const path='/internal/peer/connect',headers=peerHeaders(secret,path,{now:clock});let response=await fetch(origin+path,{method:'POST',headers,body:'{}'});assert.equal(response.status,200);verifyPeerEnvelope(secret,headers['x-peer-nonce'],await response.json(),{now:clock});assert.equal(connections,1);
+ assert.equal((await fetch(origin+path,{method:'POST',headers,body:'{}'})).status,401);assert.equal(connections,1);
+ const urls=[];const client=createPeerClient({enabled:true,secret,now:clock,fetcher:(url,options)=>{urls.push(url);assert.equal(options.redirect,'error');assert.equal(options.body,'{}');return fetch(origin+new URL(url).pathname,options);}});assert.equal((await client.status()).state,'idle');assert.deepEqual(await client.qr(),{qr:null});assert.ok(urls.every(u=>u.startsWith('http://wa-probe-peer.railway.internal:3210/internal/peer/')));
+ const forged=createPeerClient({enabled:true,secret,fetcher:async()=>new Response(JSON.stringify({data:report}))});await assert.rejects(forged.status(),{code:'PEER_UNAVAILABLE'});
+});

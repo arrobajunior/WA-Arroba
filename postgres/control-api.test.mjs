@@ -16,7 +16,7 @@ import {createPostgresInstances} from './instances.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 
-async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false,watchdogToken,withAi=false}={}){
+async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGuard=false,watchdogToken,withAi=false,peerClient}={}){
   const engine=new PGlite(),schema='wa_rehearsal_control';let clock=Date.parse('2026-11-19T18:00:00Z'),gate=Promise.resolve();
   await engine.exec('CREATE SCHEMA '+schema+';SET search_path TO '+schema+',pg_catalog');
   await engine.exec(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -32,7 +32,7 @@ async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGua
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port,origin=secure?base.replace('http:','https:'):base;
   if(withAlerts)alerts=createPostgresConnectionAlerts(store,{now:()=>clock,mailReady:()=>true,sendEmail:async value=>{sent.push(value);return {messageId:'synthetic-test'};}});
-  handler=await createPostgresControlApi({store,origin,alerts,guard,aiCenter:withAi?{list:async()=>({status:{mode:"diagnosis_only"},cases:[]}),test:async()=>({accepted:true})}:null,watchdogToken,perOwnerLimit,now:()=>clock});
+  handler=await createPostgresControlApi({store,origin,alerts,guard,aiCenter:withAi?{list:async()=>({status:{mode:"diagnosis_only"},cases:[]}),test:async()=>({accepted:true})}:null,watchdogToken,peerClient,perOwnerLimit,now:()=>clock});
   async function request(route,{method='GET',cookie,body,headers={}}={}){
     // fetch normalizes Host in this runtime; use the HTTP client to exercise a forged raw header.
     if(headers.Host)return new Promise((resolve,reject)=>{
@@ -47,6 +47,20 @@ async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGua
   }
   return {db,engine,store,root,request,login,account,queries,alerts,sent,policies,now:()=>clock,advance:ms=>clock+=ms};
 }
+test('peer pairing and QR are Master-only, CSRF protected and audited without QR or bridge secrets',async t=>{
+ let connected=0;const report={mode:'pairing_only',state:'idle',revision:'b'.repeat(40),phone_suffix:'0000',qr_available:false,code:0};
+ const peerClient={configured:true,status:async()=>report,connect:async()=>{connected++;return report;},qr:async()=>({qr:'data:image/png;base64,c3ludGhldGlj'})};
+ const app=await fixture(t,{peerClient}),master=await app.login(),admin=await app.account(master,'AdminPeer','admin'),user=await app.account(master,'UserPeer');
+ assert.equal((await app.request('/api/general-admin/ai/peer')).status,401);
+ assert.equal((await app.request('/api/general-admin/ai/peer',{cookie:user.cookie})).status,403);
+ assert.equal((await app.request('/api/general-admin/ai/peer',{cookie:admin.cookie})).body.enabled,true);
+ for(const suffix of ['/connect','/qr'])assert.equal((await app.request('/api/general-admin/ai/peer'+suffix,{method:suffix==='/connect'?'POST':'GET',cookie:admin.cookie,body:suffix==='/connect'?{}:undefined})).status,403);
+ assert.equal((await app.request('/api/general-admin/ai/peer/connect',{method:'POST',cookie:master,body:{},headers:{Origin:'https://attacker.example'}})).status,403);
+ assert.equal((await app.request('/api/general-admin/ai/peer/connect',{method:'POST',cookie:master,body:{phone:'unapproved'}})).status,400);
+ assert.equal(connected,0);assert.equal((await app.request('/api/general-admin/ai/peer/connect',{method:'POST',cookie:master,body:{}})).status,200);assert.equal(connected,1);
+ assert.ok((await app.request('/api/general-admin/ai/peer/qr',{cookie:master})).body.qr);
+ const rows=await app.db.all("SELECT * FROM instance_activity WHERE action='peer.pairing_requested' ORDER BY id");assert.equal(rows.length,2);assert.equal(rows[0].actor_id,app.root.id);assert.equal(rows[0].outcome,'requested');assert.equal(rows[1].outcome,'success');assert.ok(!JSON.stringify(rows).includes('base64'));
+});
 test('HTTP login keeps hashed sessions, enforces CSRF/host, limits expiry and reveals no password hashes',async t=>{
   const app=await fixture(t,{secure:true});
   assert.equal((await app.request('/api/users')).status,401);
