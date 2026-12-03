@@ -10,6 +10,7 @@ import {createAiCenter} from './ai-center.mjs';
 import {createReleaseFlow} from './release-flow.mjs';
 import {createGithubCiObserver} from './github-ci.mjs';
 import {createInspectionQueue} from './inspection-queue.mjs';
+import {createHomologProbe} from './homolog-probe.mjs';
 import {createPeerClient} from '../automation/peer-protocol.mjs';
 import {createPostgresConnectionAlerts} from './connection-alerts.mjs';
 import {createPostgresInstanceActivity} from './instance-activity.mjs';
@@ -29,7 +30,7 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
   alertFactory=createPostgresConnectionAlerts,guardOptions={},aiOptions={},ciOptions={},inspectionOptions={},peerOptions={},watchdogToken,transportOptions={},alertOptions={},mediaRelay=createMediaRelay(),mediaStorage=null}={}){
   let origin;
   try{const u=new URL(publicUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error();origin=u.origin;}catch{mediaRelay.close();throw Error('INVALID_PUBLIC_ORIGIN');}
-  let store,ownership,transport,alerts,guard,aiCenter,releaseFlow,unsubscribe,stopPromise,pausePromise,phase='starting',inflight=0;
+  let store,ownership,transport,alerts,probe,guard,aiCenter,releaseFlow,unsubscribe,stopPromise,pausePromise,phase='starting',inflight=0;
   let legacyStorage=mediaStorage;const legacy=()=>legacyStorage??=(process.env.S3_BUCKET?createMediaStorage():null);
   const waiters=new Set();
   const drained=()=>inflight?new Promise(resolve=>waiters.add(resolve)):Promise.resolve();
@@ -40,7 +41,7 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
   function pause(){
     if(pausePromise)return pausePromise;
     phase=phase==='failed'?'failed':'paused';
-    pausePromise=(async()=>{await drained();await guard?.close();await aiCenter?.close();await transport?.close();await alerts?.close();mediaRelay.close();})();return pausePromise;
+    pausePromise=(async()=>{await drained();await probe?.close();await guard?.close();await aiCenter?.close();await transport?.close();await alerts?.close();mediaRelay.close();})();return pausePromise;
   }
   async function shutdown(){
     if(stopPromise)return stopPromise;
@@ -60,7 +61,9 @@ export async function createPostgresApp({publicUrl,storeOptions={},restoreConnec
     if(guardOptions.enabled){guard=createConnectionGuard({...guardOptions,aiCenter,db:store.db,ownership,transport,publicUrl:origin});await guard.refreshPolicy();}
     unsubscribe=ownership.onLost(()=>{phase='failed';void guard?.close().catch(()=>{});void aiCenter?.close().catch(()=>{});void alerts.close().catch(()=>{});void transport.close().catch(()=>{});void pause().catch(()=>{});});
     await transport.recoverInterrupted();await alerts.recoverInterrupted();
-    const control=await createPostgresControlApi({store,origin,transport,alerts,guard,aiCenter,releaseFlow,inspectionQueue,inspectionSecret:inspectionOptions.enabled?inspectionOptions.secret:undefined,peerClient:createPeerClient(peerOptions),watchdogToken,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
+    const peerClient=createPeerClient(peerOptions);
+    if(peerClient.configured){probe=createHomologProbe({db:store.db,ownership,transport,peer:peerClient,revision:ciOptions.sourceSha});await probe.initialize();}
+    const control=await createPostgresControlApi({store,origin,transport,alerts,guard,aiCenter,releaseFlow,inspectionQueue,inspectionSecret:inspectionOptions.enabled?inspectionOptions.secret:undefined,peerClient,probe,watchdogToken,relay:mediaRelay,legacy,perOwnerLimit,onUserEnabled:async ids=>{for(const id of ids)void transport.flush(id).catch(()=>{});}});
     const compatibility=createPostgresCompatibilityApi({store,transport,relay:mediaRelay,baseUrl:origin,legacy,activity});
     if(restoreConnections)await transport.restore();
     await alerts.start(transport.state);await ownership.assert(store.db);

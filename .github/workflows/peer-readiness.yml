@@ -24,7 +24,7 @@ jobs:
         run: |
           git config --global url."https://github.com/".insteadOf ssh://git@github.com/
           npm ci --ignore-scripts
-          node --test --test-concurrency=2 automation/peer.test.mjs automation/probe-auth.test.mjs postgres/control-api.test.mjs postgres/runtime.test.mjs
+          node --test --test-concurrency=2 automation/peer.test.mjs automation/peer-probe.test.mjs automation/probe-auth.test.mjs postgres/homolog-probe.test.mjs postgres/control-api.test.mjs postgres/runtime.test.mjs
       - name: Build reviewed peer and panel images
         run: |
           docker build -f Dockerfile.peer -t wa-peer:ci .

@@ -1,6 +1,6 @@
 import {createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 export const PEER_ORIGIN='http://wa-probe-peer.railway.internal:3210';
-export const PEER_PATHS=Object.freeze(['/internal/peer/status','/internal/peer/connect','/internal/peer/qr','/internal/peer/renew']);
+export const PEER_PATHS=Object.freeze(['/internal/peer/status','/internal/peer/connect','/internal/peer/qr','/internal/peer/renew','/internal/peer/probe-arm','/internal/peer/probe-report']);
 const validSecret=s=>/^[a-f0-9]{64}$/.test(s||'');
 const fail=()=>{throw Object.assign(Error('PEER_AUTH_REJECTED'),{code:'PEER_AUTH_REJECTED',status:401});};
 const mac=(secret,value)=>createHmac('sha256',secret).update(value).digest('hex');
@@ -21,6 +21,11 @@ export function safePeerStatus(value){
  if(!value||value.mode!=='pairing_only'||!['idle','connecting','qr','connected','disconnected','logged_out','blocked'].includes(value.state)||!/^[a-f0-9]{40}$/.test(value.revision||'')||!/^\d{4}$/.test(value.phone_suffix||''))throw Error('PEER_REPORT_INVALID');
  return {mode:'pairing_only',state:value.state,revision:value.revision,phone_suffix:value.phone_suffix,qr_available:value.qr_available===true,code:Number.isInteger(value.code)&&value.code>=0&&value.code<=999?value.code:0};
 }
+export function safeProbeReport(v){
+ if(v===null)return null;
+ if(!v||v.mode!=='same_account_sync'||!/^[a-f0-9]{24}$/.test(v.id||'')||!/^[a-f0-9]{40}$/.test(v.revision||'')||!Number.isSafeInteger(v.started_at)||!Number.isSafeInteger(v.expires_at)||v.expires_at>v.started_at+90000||!Number.isInteger(v.reply_ack)||v.reply_ack<0||v.reply_ack>5||!(v.reply_id===null||/^[A-Za-z0-9_-]{1,160}$/.test(v.reply_id||''))||![null,'PEER_REPLY_FAILED'].includes(v.error))throw Error('PEER_PROBE_REPORT_INVALID');
+ return {mode:v.mode,id:v.id,revision:v.revision,started_at:v.started_at,expires_at:v.expires_at,challenge_seen:v.challenge_seen===true,reply_sent:v.reply_sent===true,reply_id:v.reply_id,reply_ack:v.reply_ack,error:v.error};
+}
 export function createPeerClient({enabled=false,secret,fetcher=fetch,now=Date.now}={}){
  const configured=enabled&&validSecret(secret);
  async function call(action){
@@ -28,9 +33,10 @@ export function createPeerClient({enabled=false,secret,fetcher=fetch,now=Date.no
   try{const path='/internal/peer/'+action,headers=peerHeaders(secret,path,{now});const response=await fetcher(PEER_ORIGIN+path,{method:'POST',redirect:'error',headers,body:'{}',signal:AbortSignal.timeout(10000)});
    if(response.status!==200){await response.body?.cancel().catch(()=>{});throw Error();}let bytes=0;const parts=[];for await(const part of response.body){bytes+=part.length;if(bytes>196608)throw Error();parts.push(part);}
    const data=verifyPeerEnvelope(secret,headers['x-peer-nonce'],JSON.parse(Buffer.concat(parts).toString('utf8')),{now});
+   if(action.startsWith('probe-'))return safeProbeReport(data);
    if(action!=='qr')return safePeerStatus(data);
    if(data?.qr===null)return {qr:null};if(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data?.qr||'')||data.qr.length>180000)throw Error();return {qr:data.qr};
   }catch{throw Object.assign(Error('PEER_UNAVAILABLE'),{code:'PEER_UNAVAILABLE',status:503});}
  }
- return {configured,status:()=>call('status'),connect:()=>call('connect'),renew:()=>call('renew'),qr:()=>call('qr')};
+ return {configured,armProbe:()=>call('probe-arm'),probeReport:()=>call('probe-report'),status:()=>call('status'),connect:()=>call('connect'),renew:()=>call('renew'),qr:()=>call('qr')};
 }

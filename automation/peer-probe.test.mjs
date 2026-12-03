@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createPeerProbe} from './peer-probe.mjs';
+import {safeProbeReport} from './peer-protocol.mjs';
+const phone='15550000000',revision='a'.repeat(40);
+test('peer replies only once to a fresh armed self-chat challenge, never history or other contacts',async()=>{
+ let time=1796290000000,sends=[];const c=createPeerProbe({phone,revision,now:()=>time}),socket={user:{id:phone+'@s.whatsapp.net'},sendMessage:async(jid,body)=>{sends.push({jid,body});return{key:{id:'synthetic-reply'}};}};
+ assert.throws(()=>c.arm(false));const run=c.arm(true);assert.throws(()=>c.arm(true));
+ const msg={key:{remoteJid:phone+'@s.whatsapp.net',fromMe:true},message:{conversation:'WA-HOMOLOG:'+run.id}};
+ await c.observe(socket,{type:'append',messages:[msg]},true);await c.observe(socket,{type:'notify',messages:[{...msg,key:{...msg.key,remoteJid:'15559999999@s.whatsapp.net'}}]},true);await c.observe(socket,{type:'notify',messages:[{...msg,key:{...msg.key,fromMe:false}}]},true);assert.equal(sends.length,0);
+ await c.observe(socket,{type:'notify',messages:[msg,msg]},true);await c.observe(socket,{type:'notify',messages:[msg]},true);assert.equal(sends.length,1);assert.equal(sends[0].jid,phone+'@s.whatsapp.net');assert.equal(sends[0].body.text,'WA-HOMOLOG-REPLY:'+run.id);
+ c.acknowledge([{key:{id:'unrelated',fromMe:true},update:{status:5}}]);assert.equal(c.snapshot().reply_ack,0);c.acknowledge([{key:{id:'synthetic-reply',fromMe:true},update:{status:3}}]);assert.equal(c.snapshot().reply_ack,3);safeProbeReport(c.snapshot());assert.ok(!JSON.stringify(c.snapshot()).includes(phone));
+ time+=120001;const another=c.arm(true);time+=90001;await c.observe(socket,{type:'notify',messages:[{...msg,message:{conversation:'WA-HOMOLOG:'+another.id}}]},true);assert.equal(sends.length,1);
+});
+test('safe report rejects forged revisions and unbounded receipt or content fields',()=>{
+ assert.equal(safeProbeReport(null),null);assert.throws(()=>safeProbeReport({mode:'same_account_sync',id:'a'.repeat(24),revision:'bad'}));
+});

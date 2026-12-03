@@ -4,7 +4,7 @@ Atualizado em 03/12/2026 (horários de Brasília). Leia este arquivo, README.md,
 
 ## Ponto de retomada mais recente
 
-Peer independente final9612 conectado. Instância do aplicativo6abb881f ativa/desconectada: reconexão solicitada e QRmostrado comoAguardando leitura. Falta usuário parear essa segunda ponta peloWhatsApp exclusivo; preservarpeer/produção. Coletor/desafio real ainda porimplementar, sem ACK comprovado. Consultar último registro.
+Ambas as sessões final9612 confirmadas conectadas naUI. Ensaio de sincronização da mesma conta preparado/testado localmente; CI/deployHOMOLOG/execução real ainda pendentes. Sem prova deentrega entre contas diferentes. Produção intocada; AUTOMATION_ENABLED=false. Consultar último registro.
 
 ## Última validação comprovada do painel HOMOLOG
 
@@ -291,3 +291,12 @@ A sessão anterior de teste6abb881f tem registro77,11:34:49, origemstartup_recon
 ## 03/12/2026 — segunda ponta do ensaio requer novo QR
 
 Ao prosseguir, painel da instância exclusiva6abb881f confirmou Desconectada/ativa, com token oculto. Ação humana autorizada de reconexão executada peloMaster no botãoConectar/gerarQR; estado mudou para `Aguardando leitura`, com instrução paraDispositivosConectados. A sessão dopeer independente já estava confirmada conectada. Aguardar usuário parear TAMBÉM a instância6abb881f com o mesmo número de teste final9612; não desconectar opeer nem números de atendimento. Ainda não houve envio/desafio/ACK nem implementação do coletor nesta etapa. Nenhum código/deploy/configuração de produção alterado. Após parear: conferir ambas as pontas e implementar desafio restrito/autenticado e evidência de sincronização entre dispositivos da mesma conta, explicitando que isso não prova entrega entre duas contas diferentes.
+
+
+## 03/12/2026 — duas pontas conectadas e ensaio de sincronização preparado
+
+Após usuário parear a instância6abb881f, UIreal confirmou `Conectada` nessa instância e `Número de teste conectado` nopeer final9612. Token permaneceu oculto; não consultar conversas. Preparado desafio de90s entre dispositivos da MESMA conta: Master inicia pelo painel, peer privado arma nonce aleatório via ponteHMAC, aplicativo enfileira texto fixo pelo transporte normal, peer responde uma única vez no próprio chat e aplicativo confere resposta por ID/corpo/data no banco. Requisições não aceitam destinatário/texto/resultado arbitrário. Até4ensaios/dia, intervalo120s, uma execução ativa. Registro de autoria/revisões/resultado noledger existente; faltaACK fica explícita. Não chama OpenAI nem toca aprovação de releases.
+
+Peer ignora histórico, contatos externos, mensagens fora do nonce/prazo e duplicatas; resposta só ao número exclusivo. Inicialização cancela apenas trabalho de teste ainda na fila, preservando envios incertos e mensagens comuns. Reinício mostra execução interrompida; não reenvia para obter sucesso. Ensaio prova sincronização entre dispositivos, NÃO entrega entre contas diferentes, webhooks ou segurança de uma versão de produção. Verificador/artefato/publicador/rollback ainda pendentes.
+
+Validação local:66testes da suíte direcionada aprovados,zero falhas;3testes adicionais/direcionados de coleta e retomada aprovados após corrigir interceptação excessiva deUPDATE no mock do próprio teste. Falta CI/Docker remoto, deploy SOMENTEHOMOLOG e ensaioWhatsApp real. Nenhum desafio real foi enviado ainda. Produção intacta/AUTOMATION_ENABLED=false noWA-Reparo.

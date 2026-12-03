@@ -14,7 +14,7 @@ export async function createPeerServer({config,controller,host='::',now=Date.now
    const nonce=verifyPeerRequest(config.secret,req.url,req.headers,{now});for(const [n,time]of nonces)if(time<now()-120000)nonces.delete(n);
    if(nonces.has(nonce)||nonces.size>=500)throw Error();nonces.set(nonce,now());
    const chunks=[];let size=0;for await(const part of req){size+=part.length;if(size>2)throw Error();chunks.push(part);}if(Buffer.concat(chunks).toString()!=='{}')throw Error();
-   const result=await (req.url.endsWith('/renew')?controller.renew():req.url.endsWith('/connect')?controller.connect():req.url.endsWith('/qr')?controller.qr():controller.status());send(200,peerEnvelope(config.secret,nonce,result,{now}));
+   const result=await (req.url.endsWith('/probe-arm')?controller.armProbe():req.url.endsWith('/probe-report')?controller.probeReport():req.url.endsWith('/renew')?controller.renew():req.url.endsWith('/connect')?controller.connect():req.url.endsWith('/qr')?controller.qr():controller.status());send(200,peerEnvelope(config.secret,nonce,result,{now}));
   }catch{send(401,{error:'PEER_REQUEST_REJECTED'});}
  });server.requestTimeout=5000;server.headersTimeout=5000;server.maxHeadersCount=30;
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(config.port,host,resolve);});
