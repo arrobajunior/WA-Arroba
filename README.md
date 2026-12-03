@@ -47,3 +47,8 @@ Contrato OCI, revalidação da aprovação e núcleo image-only preparados/testa
 ### Validação final da etapa — 03/12/2026
 
 As quatro CIs passaram sem etapas puladas: bootstrap47169102276, peer47169102203, sandbox47169102214 e PostgreSQL47169114945. Nenhum deploy nesta etapa. O índice de retomada também está na main em documentacao/ESTADO-ATUAL.md. Consultar o histórico para SHAs e limites; integração operacional de assinatura/registro/broker permanece pendente.
+
+
+### 03/12/2026 — Registro privado e atestação de HOMOLOG iniciados
+
+Nova branch infra/imagem-homolog para builder fixo. Imagem ghcr.io/arrobajunior/wa-arroba-homolog-proof, privada; fonte fixada em 5be21940f6eb833dfd02e6f4d7ad4633b607f9e0, CI47169114945/attempt1 e blob5eee61be conferidos por REST. Não há entrada livre de revisão/Dockerfile/registro. Workflow usa GITHUB_TOKEN temporário com escopo do job e OIDC; não usa segredo do app, Railway ou banco, não faz deploy e não muda visibilidade. Actions fixadas por SHA. Evidência declara scope=homolog_bootstrap e production_eligible=false. Validação criptográfica será feita por gh attestation verify com identidade/revisão/ref do builder fixadas; análise do JSON posterior não substitui assinatura. Sete testes locais da política passaram; execução real do build/registro/assinatura ainda precisa ser conferida. O verificador de release Ed25519 não foi adaptado para aceitar automaticamente este recibo Sigstore; ponte independente/política de candidato sobre produção continuam pendentes.

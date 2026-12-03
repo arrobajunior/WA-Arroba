@@ -1,0 +1,102 @@
+name: Private HOMOLOG image and signed provenance
+on:
+  push:
+    branches: [infra/imagem-homolog]
+    paths: ['.github/workflows/homolog-image.yml', 'scripts/homolog-image-policy.mjs', 'scripts/homolog-image-policy.test.mjs']
+permissions:
+  contents: read
+concurrency:
+  group: private-homolog-image
+  cancel-in-progress: false
+jobs:
+  private-image:
+    if: github.repository == 'arrobajunior/WA-Arroba' && github.ref == 'refs/heads/infra/imagem-homolog'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      attestations: write
+      id-token: write
+    steps:
+      - name: Check out fixed builder policy
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          path: builder
+          sparse-checkout: |
+            scripts/homolog-image-policy.mjs
+            scripts/homolog-image-policy.test.mjs
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.21.0
+      - name: Test fixed build and verification policy
+        run: node --test builder/scripts/homolog-image-policy.test.mjs
+      - name: Validate successful source CI and private package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/homolog-image-evidence"
+          node builder/scripts/homolog-image-policy.mjs preflight
+      - name: Check out reviewed HOMOLOG source only
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 5be21940f6eb833dfd02e6f4d7ad4633b607f9e0
+          persist-credentials: false
+          path: application
+      - name: Login with temporary workflow credential
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push private HOMOLOG image
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: application
+          file: application/Dockerfile.homolog
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ghcr.io/arrobajunior/wa-arroba-homolog-proof:source-5be21940-${{ github.run_id }}-${{ github.run_attempt }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/arrobajunior/WA-Arroba
+            org.opencontainers.image.revision=5be21940f6eb833dfd02e6f4d7ad4633b607f9e0
+            app.wa-arroba.scope=homolog-bootstrap-only
+      - name: Bind digest to reviewed source and build identity
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: node builder/scripts/homolog-image-policy.mjs predicate
+      - name: Sign HOMOLOG-only provenance with GitHub identity
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/arrobajunior/wa-arroba-homolog-proof
+          subject-digest: ${{ steps.build.outputs.digest }}
+          predicate-type: https://github.com/arrobajunior/WA-Arroba/attestations/homolog-bootstrap/v1
+          predicate-path: ${{ runner.temp }}/homolog-image-evidence/predicate.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Independently verify signature and fixed builder identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          gh attestation verify "oci://ghcr.io/arrobajunior/wa-arroba-homolog-proof@$IMAGE_DIGEST" \
+            --repo arrobajunior/WA-Arroba \
+            --signer-workflow arrobajunior/WA-Arroba/.github/workflows/homolog-image.yml \
+            --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" \
+            --source-ref refs/heads/infra/imagem-homolog --deny-self-hosted-runners \
+            --predicate-type https://github.com/arrobajunior/WA-Arroba/attestations/homolog-bootstrap/v1 \
+            --format json > "$RUNNER_TEMP/homolog-image-evidence/cryptographic-verification.json"
+          node builder/scripts/homolog-image-policy.mjs verify-result
+      - name: Save bounded build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: private-homolog-image-evidence
+          path: ${{ runner.temp }}/homolog-image-evidence/
+          retention-days: 7
+          if-no-files-found: error
