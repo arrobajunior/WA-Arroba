@@ -507,3 +507,8 @@ Validação local77testes aprovados/zero falhas (verificador, falsificação/esc
 ### 03/12/2026 — Publicação imutável preparada
 
 Contrato OCI, revalidação da aprovação e núcleo image-only preparados/testados, sem deploy ou ativação. Consulte [PUBLICACAO-IMUTAVEL.md](PUBLICACAO-IMUTAVEL.md) e a última seção do histórico para critérios e pendências. Produção permanece inalterada; automação completa ainda não habilitada.
+
+
+### Validação final da etapa — 03/12/2026
+
+As quatro CIs passaram sem etapas puladas: bootstrap47169102276, peer47169102203, sandbox47169102214 e PostgreSQL47169114945. Nenhum deploy nesta etapa. O índice de retomada também está na main em documentacao/ESTADO-ATUAL.md. Consultar o histórico para SHAs e limites; integração operacional de assinatura/registro/broker permanece pendente.

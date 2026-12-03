@@ -34,3 +34,8 @@ Suíte local ampla: 75 testes aprovados (automação, verificador, ledger, papé
 
 ## Continuidade
 Não reenviar ensaios antigos nem renovar sessões. Foram usados três ensaios nas últimas 24h no último registro operacional, com limite de quatro. Preservar volume, banco, chaves e sessões. Não copiar conversas, números completos ou segredos para documentação. Produção permanece na revisão 971135dff273060dbaab8124231a782b25a50c44; reconferir antes de operar.
+
+
+### Validação final da etapa — 03/12/2026
+
+As quatro CIs passaram sem etapas puladas: bootstrap47169102276, peer47169102203, sandbox47169102214 e PostgreSQL47169114945. Nenhum deploy nesta etapa. O índice de retomada também está na main em documentacao/ESTADO-ATUAL.md. Consultar o histórico para SHAs e limites; integração operacional de assinatura/registro/broker permanece pendente.
