@@ -32,3 +32,8 @@ Novo teste b37cdb074918ef3275fbd586: mode=cross_account, state=delivery_verified
 CI: PostgreSQL 47162716054 SUCCESS (app4f79); peer 47161811190 SUCCESS (fonte5865, conteúdo da imagem peer inalterado em edf8); bootstrap47162702970 SUCCESS; sandbox serializado47163666805 SUCCESS (edf8). A execução serial resolveu esta rodada sem aumentar recursos nem afrouxar isolamento; SIGKILL anterior não comprova sozinho OOM.
 
 Produção foi reconsultada: app4963ee6a, monitor519a07a3 e DB254e77ad continuam online nas revisões anteriores, sem alterações. AUTOMATION_ENABLED permanece false. Entrega real está comprovada para este ensaio; NÃO equivale a publicação automática pronta. Próximos passos: integrar verificador independente Ed25519/adaptadores somente leitura, atestações OCI reais, identidade do deploy efetivo e aprovação Master vinculada ao artefato, publicador/rollback imutáveis e prova fim a fim da automação. Não usar o publicador legado baseado em git_commit para liberar produção. Núcleo evidence-verifier apenas preparado em preparacao/executor-ia.
+
+
+### 03/12/2026 — Publicação imutável preparada
+
+Contrato OCI, revalidação da aprovação e núcleo image-only preparados/testados, sem deploy ou ativação. Consulte [PUBLICACAO-IMUTAVEL.md](documentacao/PUBLICACAO-IMUTAVEL.md) e a última seção do histórico para critérios e pendências. Produção permanece inalterada; automação completa ainda não habilitada.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {postgresFixture} from '../postgres/test-fixture.mjs';
 import {createAutomationStore} from './store.mjs';
-import {createRepairEngine,createPublishEngine} from './engine.mjs';
+import {createRepairEngine,createLegacyTestPublishEngine as createPublishEngine} from './engine.mjs';
 import {createRepairPlanner} from './repair.mjs';
 import {createAutomationGithub} from './github.mjs';
 import {createAutomationRailway} from './railway.mjs';

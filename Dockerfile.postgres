@@ -10,7 +10,7 @@ COPY --chown=node:node public ./public
 COPY --chown=node:node postgres/accounts.mjs postgres/ai-center.mjs postgres/ai-diagnostics.mjs postgres/auth-state.mjs postgres/branding.mjs postgres/compatibility-api.mjs postgres/connection-alerts.mjs postgres/connection-guard.mjs postgres/control-api.mjs postgres/database.mjs postgres/http.mjs postgres/incident-history.mjs postgres/instance-activity.mjs postgres/instances.mjs postgres/homolog-policy.mjs postgres/message-queue.mjs postgres/panel-messages.mjs postgres/persistence-crypto.mjs postgres/runtime.mjs postgres/serial-tasks.mjs postgres/github-ci.mjs postgres/release-flow.mjs postgres/session-diagnostics.mjs postgres/server.mjs postgres/store.mjs postgres/transport-ownership.mjs postgres/transport.mjs postgres/validation.mjs postgres/webhook-delivery.mjs postgres/manifest.json postgres/transfer.mjs postgres/schema.sql postgres/invariants.sql ./postgres/
 COPY --chown=node:node postgres/inspection-queue.mjs postgres/homolog-probe.mjs ./postgres/
 COPY --chown=node:node automation/peer-protocol.mjs ./automation/
-COPY --chown=node:node automation/policy.mjs automation/access-check.mjs automation/access-journal.mjs automation/inspection-protocol.mjs ./automation/
+COPY --chown=node:node automation/policy.mjs automation/oci-manifest.mjs automation/access-check.mjs automation/access-journal.mjs automation/inspection-protocol.mjs ./automation/
 COPY --chown=node:node scripts/start-postgres.mjs ./scripts/start-postgres.mjs
 RUN mkdir /app/data && chown node:node /app/data && chmod 700 /app/data
 USER node
