@@ -35,5 +35,5 @@ export function createPeerController({auth,phone,revision,version,socketFactory=
   renewing=true;generation++;try{await auth.renew();change('idle');}catch(e){fatal();throw e;}finally{renewing=false;}
   return connect();
  }
- return {connect,renew,status,qr:()=>({qr:status().qr_available?qr:null}),restore:()=>auth.state.creds.registered?connect():status(),close};
+ return {connect,renew,status,qr:()=>({qr:status().qr_available?qr:null}),restore:()=>(auth.state.creds.me?.id||auth.state.creds.registered)?connect():status(),close};
 }

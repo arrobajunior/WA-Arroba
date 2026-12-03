@@ -45,3 +45,8 @@ test('only explicit renewal after logout replaces own auth; concurrent and conne
  const c=createPeerController({auth,phone,revision,version:[2,3000,1],socketFactory:()=>{const s={ev:new EventEmitter(),end:()=>{}};sockets.push(s);return s;}});
  await assert.rejects(c.renew());c.connect();sockets[0].ev.emit('connection.update',{connection:'close',lastDisconnect:{error:{output:{statusCode:401}}}});assert.throws(()=>c.connect());const pending=c.renew();await assert.rejects(c.renew());resolve();await pending;assert.equal(renewed,1);assert.equal(sockets.length,2);assert.equal(c.status().state,'connecting');await c.close();
 });
+
+test('QR-paired credentials restore using Baileys me identity even without registered flag',async()=>{
+ let made=0;const auth={state:{creds:{registered:false,me:{id:phone+'@s.whatsapp.net'}}},save:async()=>{},close:async()=>{}};
+ const c=createPeerController({auth,phone,revision,version:[2,3000,1],socketFactory:()=>{made++;return {ev:new EventEmitter(),end:()=>{}};}});c.restore();assert.equal(made,1);await c.close();
+});
