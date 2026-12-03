@@ -4,7 +4,7 @@ Atualizado em 03/12/2026 (horários de Brasília). Leia este arquivo, README.md,
 
 ## Ponto de retomada mais recente
 
-Peer independente final9612 CONECTADO, confirmado no painel após renovaçãoMaster auditada em03/12 às11:35:25 (registros78–79). Sessão anterior6abb881f não restaurada apósdeploy (registro77); conferir antes de teste com duas pontas. Ainda sem desafio/ACK/prova real de ida e volta, sem automação corretiva/publicação. Produção intacta. Detalhes no último registro.
+Peer independente final9612 conectado. Instância do aplicativo6abb881f ativa/desconectada: reconexão solicitada e QRmostrado comoAguardando leitura. Falta usuário parear essa segunda ponta peloWhatsApp exclusivo; preservarpeer/produção. Coletor/desafio real ainda porimplementar, sem ACK comprovado. Consultar último registro.
 
 ## Última validação comprovada do painel HOMOLOG
 
@@ -286,3 +286,8 @@ UIreal autenticadaMaster confirmou ponteprivada e estado logged_out com botão `
 Arroba informou conexão concluída. Conferência real no painelMaster, AdministraçãoGeral→IA e homologação→Atualizar conexão, confirmou `Número de teste conectado`, final9612. AbaSegurança confirmou auditoria persistida peer.pairing_renewed em11:35:25, registros78(solicitação) e79(concluída), autoriaArrobaHOMOLOG. Nenhum conteúdo de mensagens, QR ou credenciais foi consultado/copiadopara o histórico.
 
 A sessão anterior de teste6abb881f tem registro77,11:34:49, origemstartup_reconcile: não restabeleceu conexão nos60s de tolerância após reinício; isso é separado do novopeer que está conectado. NÃO afirmar que ambas as pontas estão conectadas. Próximo trabalho: conferir/recuperar só a sessão6abb881f se necessária e implementar coleta real de desafio/ACK/recebimento. Pareamento concluído NÃO comprova entrega nem automação completa. Produção não foi alterada; AUTOMATION_ENABLED=false continua noWA-Reparo.
+
+
+## 03/12/2026 — segunda ponta do ensaio requer novo QR
+
+Ao prosseguir, painel da instância exclusiva6abb881f confirmou Desconectada/ativa, com token oculto. Ação humana autorizada de reconexão executada peloMaster no botãoConectar/gerarQR; estado mudou para `Aguardando leitura`, com instrução paraDispositivosConectados. A sessão dopeer independente já estava confirmada conectada. Aguardar usuário parear TAMBÉM a instância6abb881f com o mesmo número de teste final9612; não desconectar opeer nem números de atendimento. Ainda não houve envio/desafio/ACK nem implementação do coletor nesta etapa. Nenhum código/deploy/configuração de produção alterado. Após parear: conferir ambas as pontas e implementar desafio restrito/autenticado e evidência de sincronização entre dispositivos da mesma conta, explicitando que isso não prova entrega entre duas contas diferentes.
