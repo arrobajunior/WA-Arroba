@@ -29,11 +29,13 @@ export async function postgresRuntimeConfig(env){
   if(env.OPENAI_DIAGNOSTIC_MODEL!==undefined&&!/^[a-zA-Z0-9._-]{1,80}$/.test(env.OPENAI_DIAGNOSTIC_MODEL))invalid();
   if(env.REPAIR_INSPECTIONS_ENABLED!==undefined&&!['true','false'].includes(env.REPAIR_INSPECTIONS_ENABLED))invalid();
   const inspections=env.REPAIR_INSPECTIONS_ENABLED==='true';if(inspections){assertHomolog(env);if(url.origin!==INSPECTION_ORIGIN||!/^[a-f0-9]{64}$/.test(env.REPAIR_BRIDGE_SECRET||''))invalid();}
+  if(env.PROBE_PEER_ENABLED!==undefined&&!['true','false'].includes(env.PROBE_PEER_ENABLED))invalid();
+  const peer=env.PROBE_PEER_ENABLED==='true';if(peer){assertHomolog(env);if(url.origin!==INSPECTION_ORIGIN||!/^[a-f0-9]{64}$/.test(env.PEER_BRIDGE_SECRET||'')||env.PEER_BRIDGE_SECRET===env.REPAIR_BRIDGE_SECRET)invalid();}
   let ssl;if(env.PG_CA_FILE){try{ssl={ca:await readFile(env.PG_CA_FILE,'utf8')};}catch{throw Error('POSTGRES_CA_UNAVAILABLE');}if(!ssl.ca.trim())invalid();}
   // Validate before constructing the application; never log the input URL/key or filesystem errors.
   postgresPoolOptions({databaseUrl,max,ssl});
   if(!env.DATA_DIR&&!env.PERSISTENCE_KEY_BASE64)throw Error('MASTER_KEY_REQUIRED');
-  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,inspectionOptions:{enabled:inspections,secret:inspections?env.REPAIR_BRIDGE_SECRET:undefined},ciOptions:{sourceSha:env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?env.RAILWAY_GIT_COMMIT_SHA:undefined},watchdogToken:env.WA_WATCHDOG_TOKEN,aiOptions:{enabled:env.WA_AI_ENABLED==='true',apiKey:env.OPEN_AI_KEY,model:env.OPENAI_DIAGNOSTIC_MODEL},guardOptions:{enabled:guardEnabled,autoRecover:guardAuto,baselineVersion,dataDir:env.DATA_DIR},transportOptions:{...(waVersion?{waVersion}:{}),...(env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?homologTransportPolicy(env):{})},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
+  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,peerOptions:{enabled:peer,secret:peer?env.PEER_BRIDGE_SECRET:undefined},inspectionOptions:{enabled:inspections,secret:inspections?env.REPAIR_BRIDGE_SECRET:undefined},ciOptions:{sourceSha:env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?env.RAILWAY_GIT_COMMIT_SHA:undefined},watchdogToken:env.WA_WATCHDOG_TOKEN,aiOptions:{enabled:env.WA_AI_ENABLED==='true',apiKey:env.OPEN_AI_KEY,model:env.OPENAI_DIAGNOSTIC_MODEL},guardOptions:{enabled:guardEnabled,autoRecover:guardAuto,baselineVersion,dataDir:env.DATA_DIR},transportOptions:{...(waVersion?{waVersion}:{}),...(env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?homologTransportPolicy(env):{})},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
 }
 
 // Signals are registered before async startup. A signal during startup waits for the
