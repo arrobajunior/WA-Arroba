@@ -1,0 +1,68 @@
+name: Independently verify fixed private HOMOLOG image
+on:
+  push:
+    branches: [infra/imagem-homolog]
+    paths: ['.github/workflows/verify-homolog-image.yml', 'scripts/verify-homolog-image.mjs', 'scripts/verify-homolog-image.test.mjs']
+permissions:
+  contents: read
+  actions: read
+  packages: read
+  attestations: read
+concurrency:
+  group: independent-private-image-verification
+  cancel-in-progress: false
+jobs:
+  read-only-verifier:
+    if: github.repository == 'arrobajunior/WA-Arroba' && github.ref == 'refs/heads/infra/imagem-homolog'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/homolog-image-policy.mjs
+            scripts/verify-homolog-image.mjs
+            scripts/verify-homolog-image.test.mjs
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.21.0
+      - name: Test independent fixed-image policy
+        run: node --test scripts/verify-homolog-image.test.mjs
+      - name: Load only prior build metadata
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: private-homolog-image-evidence
+          run-id: 47173905664
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/independent-image-evidence
+      - name: Authenticate to registry with read-only workflow credential
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Verify signature with pinned original builder identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify oci://ghcr.io/arrobajunior/wa-arroba-homolog-proof@sha256:7695445e23bb1a4da6446e4f66f0c35e93839ef71c57cbce4805747c898a92cf \
+            --repo arrobajunior/WA-Arroba \
+            --signer-workflow arrobajunior/WA-Arroba/.github/workflows/homolog-image.yml \
+            --signer-digest 41f88e1e4a22bb86ee45b0005242a79fd85d1d40 \
+            --source-digest 41f88e1e4a22bb86ee45b0005242a79fd85d1d40 \
+            --source-ref refs/heads/infra/imagem-homolog --deny-self-hosted-runners \
+            --predicate-type https://github.com/arrobajunior/WA-Arroba/attestations/homolog-bootstrap/v1 \
+            --format json > "$RUNNER_TEMP/independent-image-evidence/cryptographic-verification.json"
+      - name: Check actual privacy and fixed signed source metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify-homolog-image.mjs
+      - name: Save independent verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-homolog-image-verification
+          path: ${{ runner.temp }}/independent-image-evidence/
+          retention-days: 7
+          if-no-files-found: error
