@@ -374,3 +374,14 @@ Código testado: preparacao/executor-ia 55c5f77f0adeb906e081a058d5307f412cc75640
 Retomada facilitada também na main: commit documental 6adae1ccfae148b65ea3a382306ab6de5ef91ea0 adicionou documentacao/ESTADO-ATUAL.md e indicação no README/AGENTS, preservando o histórico antigo. Nenhum arquivo de aplicação alterado na main. Outro chat deve partir desse índice e seguir as branches ativas.
 
 Railway reconferida após o push: produção app4963ee6a, monitor519a07a3, DB254e77ad; HOMOLOG appfaa8e5bb, peer6ef09313, WA-Reparo e697e942, DB7fd74390 — todos online nas implantações anteriores, sem novo deploy. Não houve variável, volume, banco ou sessão modificada. A próxima entrega continua sendo registro/atestação OCI reais, assinatura independente da prova, adapters e broker autenticado, não ativação do rascunho legado ou promessa de automação completa.
+
+
+### 03/12/2026 — Privacidade do pacote confirmada como bloqueio
+
+Run independente47174649714/job144497057702 confirmou assinatura com identidade do builder fixada, mas a checagem posterior falhou: PACKAGE_METADATA name=wa-arroba-homolog-proof,type=container,visibility=public. A expectativa inicial de pacote privado não se confirmou: a vinculação ao repositório público herdou acesso público. Preservar os runs com FAILURE; não chamar a etapa de validação completa nem usar a imagem em produção. O build recebeu somente o código público fixado, sem variáveis, banco, conversas, sessões ou chaves de produção.
+
+Correção: builder deixa de rodar automaticamente em push; gate agora rejeita também pacote ausente, exigindo um pacote privado previamente confirmado ANTES de publicar qualquer imagem. Nove testes locais passaram, incluindo rejeição de pacote ausente/público. Não houve outro build, exclusão, alteração de visibilidade, deploy ou variável nesta correção.
+
+Próximo bloqueio concreto: provisionar pacote separado privado sem herdar o repositório público. Para isso, cadastrar no GitHub Actions um secret PRIVATE_GHCR_PUBLISH_TOKEN com PAT classic específico de write:packages (sem repo/delete:packages). Não enviar a chave ao chat; não reaproveitar a chave OpenAI ou copiar segredos do WA-Reparo. Esse secret é requisito de uma etapa de provisionamento futura, ainda NÃO conectada ao workflow atual. Depois de confirmar privacidade e conceder leitura mínima ao builder/verificador/Railway, atualizar o destino fixo e validar nova imagem/assinatura independentemente. Não relaxar o gate privado para aceitar o pacote público nem transformar a prova de bootstrap em aprovação de release.
+
+Produção reconsultada online, sem mudanças: app4963ee6a, monitor519a07a3, DB254e77ad. A automação completa continua desligada e depende ainda de recibos WhatsApp assinados, adapters/broker e aprovação Master autenticada. Referência de trabalho desta etapa: branch infra/imagem-homolog, documentacao/IMAGEM-HOMOLOG.md.
