@@ -16,3 +16,8 @@ Veja [comandos, diferenças e limites](COMPATIBILITY.md) e [implantação/config
 Node >=24.15, FFmpeg e as dependências de package-lock.json. Execute `npm ci --ignore-scripts` e `npm test`. Para rodar, configure ADMIN_EMAIL, ADMIN_PASSWORD (primeira execução) e PUBLIC_URL no acesso externo, depois `npm start`.
 
 Não é uma integração oficial da Meta. Pareamento e entrega com número real e homologação do cliente precisam de validação operacional.
+
+
+### 03/12/2026 — Relógio do manifesto e preparação entre contas
+
+A CI bootstrap da revisão 5865ee0 falhou em MANIFEST_INVALID: duas leituras sucessivas do relógio podiam produzir validade superior a uma hora por 1 ms. O manifesto agora captura um único instante; a restrição de validade foi preservada. Teste de regressão com relógio incremental passou (12 testes da suíte; a execução ampla anterior passou 45 testes). Nova CI deve ser conferida antes de deploy. A instância HOMOLOG ee1a4603 foi criada para o segundo número exclusivo (final 7700), ainda aguardando QR. Nenhum envio entre contas ou deploy novo realizado nesta etapa; produção intacta e executor automático desligado. O núcleo independente evidence-verifier está preparado somente em preparacao/executor-ia; integração, assinaturas operacionais e publicação OCI continuam pendentes.

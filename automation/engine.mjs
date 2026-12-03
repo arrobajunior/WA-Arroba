@@ -58,7 +58,8 @@ export function createPublishEngine({store,github,homolog,production,verifyProbe
   const ci=await github.ci({id:job.id,candidateSha:job.candidate_sha});if(!ci.ci_passed||ci.run_id!==job.ci_run_id)throw error('CI_CHANGED');
   const h=await homolog.current(),p=await production.current();if(h.sha!==job.candidate_sha||h.id!==job.homolog_deployment_id)throw error('HOMOLOG_CHANGED');
   const probe=await verifyProbe(job);if(probe.send_ack!==true||probe.received!==true||probe.job_id!==job.id||probe.candidate_sha!==job.candidate_sha||!Number.isFinite(Date.parse(probe.checked_at))||now()-Date.parse(probe.checked_at)>900000||Date.parse(probe.checked_at)>now()+60000)throw error('WHATSAPP_NOT_VERIFIED');
-  return manifestBinding({proposal_id:job.id,candidate_sha:job.candidate_sha,base_sha:p.sha,source_tree:candidate.source_tree,ci_run_id:ci.run_id,homolog_deployment_id:h.id,checked_at:new Date(now()).toISOString(),expires_at:new Date(now()+3600000).toISOString(),checks:{unit:true,isolated_boot:true,whatsapp_send_ack:true,whatsapp_receive:true},synthetic:false});
+  const checkedAt=now();
+  return manifestBinding({proposal_id:job.id,candidate_sha:job.candidate_sha,base_sha:p.sha,source_tree:candidate.source_tree,ci_run_id:ci.run_id,homolog_deployment_id:h.id,checked_at:new Date(checkedAt).toISOString(),expires_at:new Date(checkedAt+3600000).toISOString(),checks:{unit:true,isolated_boot:true,whatsapp_send_ack:true,whatsapp_receive:true},synthetic:false});
  }
  async function prepare(job){if(!production?.configured||!verifyProbe)throw error('PUBLISHER_NOT_CONFIGURED');const manifest=await verify(job);return store.offer(job.id,{job,manifest,state:'awaiting_approval'});}
  async function approve(id,manifestHash,actor){

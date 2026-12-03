@@ -51,6 +51,11 @@ test('synthetic jobs, stale checks, changed production base and forged manifests
  await assert.rejects(p.prepare({...f.j,synthetic:true}));await assert.rejects(p.prepare({...f.j,checked_at:'2020-01-01T00:00:00Z'}));const offered=await p.prepare(f.j);const approval={master_id:f.root.id,approved_at:new Date().toISOString(),manifest_hash:offered.manifest.manifest_hash};
  assert.throws(()=>validateApproval({...offered.manifest,candidate_sha:A},approval,{baseSha:D,homologSha:B}),/MANIFEST_CHANGED/);assert.throws(()=>validateApproval(offered.manifest,approval,{baseSha:A,homologSha:B}),/DEPLOYMENT_CHANGED/);
 });
+test('manifest expiry uses the same captured instant when the clock advances between reads',async t=>{
+ const f=await tested(t),a=f.a;a.homolog.current=async()=>({id:DEP,sha:B});let clock=Date.now();
+ const p=createPublishEngine({store:f.store,github:a.github,homolog:a.homolog,production:{configured:true,current:async()=>({sha:D})},now:()=>clock++,verifyProbe:async()=>({job_id:f.j.id,candidate_sha:B,send_ack:true,received:true,checked_at:new Date(clock).toISOString()})});
+ const offer=await p.prepare(f.j);assert.equal(Date.parse(offer.manifest.expires_at)-Date.parse(offer.manifest.checked_at),3600000);
+});
 test('a deployment followed by an audit failure remains uncertain and is never automatically republished',async t=>{
  const f=await tested(t),a=f.a;a.homolog.current=async()=>({id:DEP,sha:B});let calls=0,fail=true;const wrapped={...f.store,finishPublish:async(...args)=>{if(fail){fail=false;throw error('DATABASE_ERROR');}return f.store.finishPublish(...args);}};
  const p=createPublishEngine({store:wrapped,github:a.github,homolog:a.homolog,production:{configured:true,current:async()=>({sha:D}),deploy:async()=>{calls++;return {id:DEP};}},verifyProbe:async()=>({job_id:f.j.id,candidate_sha:B,send_ack:true,received:true,checked_at:new Date().toISOString()})});const offer=await p.prepare(f.j);await p.approve(f.j.id,offer.manifest.manifest_hash,{...f.root,active:1,is_master:1});await p.publish(f.j.id);await p.publish(f.j.id);assert.equal(calls,1);assert.equal((await f.store.offerFor(f.j.id)).state,'review_required');
