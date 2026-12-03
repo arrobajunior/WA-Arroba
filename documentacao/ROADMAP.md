@@ -508,3 +508,12 @@ Depois de autorizar o painel, Arroba confirmou também a ponta privada e o volum
 ValidaçãoUI iniciou em https://wa-homolog-homolog.up.railway.app/#general-admin . Sessão administrativa do navegador expirou e a página mostrou formulário de login. Não houve leitura de credenciais doRailway nem logout forçado. A implantação está comprovada, mas o estadoHMACda ponte, o novoQR e a reconexão da sessão de teste anterior ainda não foram verificados após esse deploy. Não afirmar QRdisponível ou WhatsApppareado sópelohealthcheckSUCCESS. Próxima etapa: autenticarMaster pelo fluxo seguro do navegador ou usuárioacessar seu painel; abrirIA e homologação→Ponta independente de teste; verificarstatus,gerarQR e escanear sócom final9612. Caso precise de login, nunca pedir senha no chat. Preservar a sessão anterior; substituição autorizada apenas se necessária.
 
 O deploy desta etapa não precisa ser autorizado de novo. Ainda NÃO houve envioWhatsApp, prova real deida/volta, liberação deIAparacódigo ou publicaçãoemprodução. Opeercontinua pairing_only. Desafio real/ACK/verificador/ambiente descartável/publicador/rollback continuam pendentes.
+
+
+## 03/12/2026 — ponte privada e QR verificados no painel HOMOLOG
+
+- Login Master concluído e painel acessível. A instância de teste anterior 6abb881f permaneceu conectada; nenhuma sessão de produção foi alterada.
+- Na aba IA e homologação, a ponta independente respondeu ao painel com `Aguardando pareamento`, número exclusivo final 9612. A ponte privada assinada respondeu normalmente.
+- A ação Master `Conectar número de teste / ver QR` foi executada; a imagem do QR ficou visível no modal. Conteúdo do QR, credenciais e mensagens não foram copiados para documentação ou logs de trabalho.
+- Próximo passo: usuário ler o QR pelo WhatsApp exclusivo de teste e conferir estado conectado. Geração do QR não comprova pareamento nem envio/resposta.
+- Continua pendente implementar e comprovar desafio real de mensagem/ACK; executor corretivo/publicação automática permanecem inativos. Não apresentar automação completa como pronta.
