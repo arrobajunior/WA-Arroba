@@ -12,6 +12,8 @@ COPY --chown=node:node postgres/ ./postgres/
 COPY --chown=node:node automation/ ./automation/
 COPY --chown=node:node scripts/ ./scripts/
 COPY --chown=node:node public/ ./public/
+# The existing build-closure test reads these recipes as fixtures; it does not execute them.
+COPY --chown=node:node Dockerfile Dockerfile.postgres ./
 COPY --chown=node:node .github/workflows/candidate-sandbox.yml ./.github/workflows/candidate-sandbox.yml
 USER node
 CMD ["node", "scripts/candidate-tests.mjs"]

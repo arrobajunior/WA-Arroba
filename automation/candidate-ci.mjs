@@ -1,7 +1,7 @@
 // Read-only metadata from a fixed public repository, outside candidate execution.
 // A green synthetic CI is a prerequisite; it is never proof of WhatsApp delivery.
 const repo='arrobajunior/WA-Arroba',workflow='.github/workflows/candidate-sandbox.yml';
-export const SANDBOX_WORKFLOW_BLOB='471d309b27a048b7bc6c70c025aebe874a223ff1';
+export const SANDBOX_WORKFLOW_BLOB='f7077aba0823808bf38db600046161ff01b79162';
 export const SANDBOX_REQUIRED_STEPS=['Verify candidate branch and immutable harness scope','Check host output and time bounds','Build test image without running application code','Enforce container restrictions and run tests','Save synthetic sandbox evidence'];
 const positive=v=>Number.isSafeInteger(v)&&v>0;
 export function createCandidateCiObserver({candidateSha,id,fetcher=fetch,now=Date.now}={}){

@@ -57,6 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           sandbox_id=$(docker create --network none --read-only --user 1000:1000 \
+            --log-driver local --log-opt max-size=8m --log-opt max-file=1 \
             --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --cpus 2 --memory 2g \
             --tmpfs /tmp:rw,noexec,nosuid,nodev,size=536870912,mode=1777 \
             wa-candidate:test sh -c 'node automation/sandbox-canary.mjs && node scripts/candidate-tests.mjs')
