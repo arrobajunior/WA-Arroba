@@ -1,4 +1,5 @@
-import {mkdir,readdir,lstat,readFile,open,rename,unlink} from 'node:fs/promises';
+import {mkdir,readdir,lstat,readFile,open,rename,unlink,copyFile} from 'node:fs/promises';
+import {constants} from 'node:fs';
 import {join} from 'node:path';
 import {randomBytes} from 'node:crypto';
 import {BufferJSON,initAuthCreds,proto} from '@whiskeysockets/baileys';
@@ -18,7 +19,7 @@ export async function openProbeAuth(dataDir){
  try{const stat=await lstat(filename);if(!stat.isFile()||stat.isSymbolicLink()||(stat.mode&0o077)||stat.size>24*1024*1024)throw fail('PROBE_AUTH_FILE_INVALID');saved=JSON.parse(crypto.decrypt(await readFile(filename,'utf8')),BufferJSON.reviver);}
  catch(e){if(e.code!=='ENOENT'||names.includes('initialized'))throw fail('PROBE_AUTH_UNREADABLE');}
  if(saved&&(!saved.creds||!Array.isArray(saved.keys)||saved.keys.some(e=>!Array.isArray(e)||e.length!==2||typeof e[0]!=='string')))throw fail('PROBE_AUTH_INVALID');
- const creds=saved?.creds||initAuthCreds(),values=new Map(saved?.keys||[]);let chain=Promise.resolve(),closed=false;
+ let creds=saved?.creds||initAuthCreds();const values=new Map(saved?.keys||[]);let chain=Promise.resolve(),closed=false;
  const clone=value=>JSON.parse(JSON.stringify(value,BufferJSON.replacer),BufferJSON.reviver);
  const key=(type,id)=>{if(typeof type!=='string'||type.length>80||typeof id!=='string'||id.length>500)throw fail('PROBE_KEY_INVALID');return JSON.stringify([type,id]);};
  function persist(){
@@ -36,5 +37,14 @@ export async function openProbeAuth(dataDir){
   set:data=>{if(closed)throw fail('PROBE_AUTH_CLOSED');for(const [type,entries] of Object.entries(data))for(const [id,value] of Object.entries(entries)){const k=key(type,id);if(value==null)values.delete(k);else values.set(k,clone(value));}return persist();}
  }};
  if(!names.includes('initialized')){await persist();const marker=await open(join(dir,'initialized'),'wx',0o600);try{await marker.writeFile('probe-auth-v1');await marker.sync();}finally{await marker.close();}}
- return {state,save:persist,drain:()=>chain,close:async()=>{closed=true;await chain;}};
+ async function renew(){
+  if(closed)throw fail('PROBE_AUTH_CLOSED');await chain;
+  // Explicit Master action only: retain encrypted old session and the original key.
+  const backups=(await readdir(dir)).filter(n=>/^retired-[a-f0-9]{24}\.enc$/.test(n));
+  if(backups.length>=5)throw fail('PROBE_RENEW_LIMIT');
+  const retired=join(dir,'retired-'+randomBytes(12).toString('hex')+'.enc');await copyFile(filename,retired,constants.COPYFILE_EXCL);
+  const backup=await open(retired,'r');try{await backup.sync();}finally{await backup.close();}
+  creds=initAuthCreds();state.creds=creds;values.clear();await persist();
+ }
+ return {state,renew,save:persist,drain:()=>chain,close:async()=>{closed=true;await chain;}};
 }

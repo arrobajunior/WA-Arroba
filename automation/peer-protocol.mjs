@@ -1,6 +1,6 @@
 import {createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 export const PEER_ORIGIN='http://wa-probe-peer.railway.internal:3210';
-export const PEER_PATHS=Object.freeze(['/internal/peer/status','/internal/peer/connect','/internal/peer/qr']);
+export const PEER_PATHS=Object.freeze(['/internal/peer/status','/internal/peer/connect','/internal/peer/qr','/internal/peer/renew']);
 const validSecret=s=>/^[a-f0-9]{64}$/.test(s||'');
 const fail=()=>{throw Object.assign(Error('PEER_AUTH_REJECTED'),{code:'PEER_AUTH_REJECTED',status:401});};
 const mac=(secret,value)=>createHmac('sha256',secret).update(value).digest('hex');
@@ -32,5 +32,5 @@ export function createPeerClient({enabled=false,secret,fetcher=fetch,now=Date.no
    if(data?.qr===null)return {qr:null};if(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data?.qr||'')||data.qr.length>180000)throw Error();return {qr:data.qr};
   }catch{throw Object.assign(Error('PEER_UNAVAILABLE'),{code:'PEER_UNAVAILABLE',status:503});}
  }
- return {configured,status:()=>call('status'),connect:()=>call('connect'),qr:()=>call('qr')};
+ return {configured,status:()=>call('status'),connect:()=>call('connect'),renew:()=>call('renew'),qr:()=>call('qr')};
 }

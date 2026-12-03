@@ -4,7 +4,7 @@ Atualizado em 03/12/2026 (horários de Brasília). Leia este arquivo, README.md,
 
 ## Ponto de retomada mais recente
 
-PainelHOMOLOG e ponta privada implantados com autorização explícita em03/12/2026: painel9dc6925f-5782-46f4-9ee1-34e7448ffb3d epeerf10cb15a-35fc-4d85-90e1-6e7394afff23,ambosSUCCESS/1réplica. Volume próprio500MB,DNSprivado confirmado,sem domínio/TCPpúblico. DB/WA-Reparo/produção intactos; AUTOMATION_ENABLED=false. Sessão administrativa do navegador expirou: falta autenticarMaster,verificara ponteHMAC e disponibilizarQR final9612. Não pedir nova autorização deste deploy nem novas chaves; não alegar pareamento/envio ou automação completa. Detalhes no último registro.
+Pareamento da ponta independente final9612 bloqueado após515 sem retomada e401 posterior. Correção de recuperação e renovação Master preparada; consultar último registro. Não renovar chaves nem tocar produção. NovoCI/deploy/QR ainda pendentes.
 
 ## Última validação comprovada do painel HOMOLOG
 
@@ -261,3 +261,12 @@ O deploy desta etapa não precisa ser autorizado de novo. Ainda NÃO houve envio
 - A ação Master `Conectar número de teste / ver QR` foi executada; a imagem do QR ficou visível no modal. Conteúdo do QR, credenciais e mensagens não foram copiados para documentação ou logs de trabalho.
 - Próximo passo: usuário ler o QR pelo WhatsApp exclusivo de teste e conferir estado conectado. Geração do QR não comprova pareamento nem envio/resposta.
 - Continua pendente implementar e comprovar desafio real de mensagem/ACK; executor corretivo/publicação automática permanecem inativos. Não apresentar automação completa como pronta.
+
+
+## 03/12/2026 — recuperação do pareamento de teste
+
+Logs do WA-Probe-Peer: expirações QR/408 entre10:30 e10:41; nova leitura11:11:56 gerou515 (reinício), porém orçamento anterior de reconexões já estava esgotado. Nova tentativa11:14:32 terminou401. Painel mostrou sessão exigindo revisão. Esses registros são da ponta privada em HOMOLOG, não de produção.
+
+Correção preparada: orçamento reinicia em pedido humano; reinício515 tem limite próprio e aguarda persistência das credenciais; eventos de sockets encerrados são invalidados. Sessão401/440 não é apagada automaticamente: novo comando exclusivo Master/CSRF/HMAC permite renovação explicitamente confirmada no painel, arquivando a sessão cifrada anterior, preservando master.key, com limite5arquivos. Não renova sessão conectada, bloqueio por número errado ou dados corrompidos. Registro de auditoria peer.pairing_renewed inclui autoria/resultado, sem QR/segredos.
+
+Testes locais:23 aprovados na primeira suíte (peer/auth/API), teste HTTP Master/CSRF/auditoria de renovação posteriormente aprovado; regressões de orçamento/515/persistência/renovação concorrente aprovadas. CI de imagens/deploy e novo QR ainda pendentes nesta gravação. Nenhuma sessão de produção alterada. Automação completa e desafio real/ACK continuam pendentes.

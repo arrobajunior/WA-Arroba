@@ -22,3 +22,7 @@ test('missing, corrupt or insecure key/session refuses restoration without regen
  await writeFile(session,'corrupt');await assert.rejects(openProbeAuth(d),{code:'PROBE_AUTH_UNREADABLE'});assert.equal(await readFile(session,'utf8'),'corrupt');
  await rm(key);await assert.rejects(openProbeAuth(d),{code:'PROBE_MASTER_KEY_MISSING'});await assert.rejects(readFile(key),{code:'ENOENT'});
 });
+test('explicit peer renewal archives encrypted auth, preserves master key and survives reopening',async t=>{
+ const d=await temporary(t),a=await openProbeAuth(d);a.state.creds.registered=true;await a.state.keys.set({session:{old:{key:Buffer.from('synthetic-retired')}}});await a.save();const dir=join(d,'probe-auth'),master=await readFile(join(dir,'master.key'));await a.renew();assert.equal(a.state.creds.registered,false);assert.equal((await a.state.keys.get('session',['old'])).old,null);await a.close();
+ assert.deepEqual(await readFile(join(dir,'master.key')),master);const files=await readdir(dir),backup=files.find(n=>n.startsWith('retired-'));assert.ok(backup);assert.ok(!(await readFile(join(dir,backup),'utf8')).includes('synthetic-retired'));assert.equal((await stat(join(dir,backup))).mode&0o777,0o600);const b=await openProbeAuth(d);assert.equal(b.state.creds.registered,false);await b.close();
+});

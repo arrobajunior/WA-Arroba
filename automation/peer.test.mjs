@@ -31,3 +31,17 @@ test('private peer API refuses unsigned requests and replay; client authenticate
  const urls=[];const client=createPeerClient({enabled:true,secret,now:clock,fetcher:(url,options)=>{urls.push(url);assert.equal(options.redirect,'error');assert.equal(options.body,'{}');return fetch(origin+new URL(url).pathname,options);}});assert.equal((await client.status()).state,'idle');assert.deepEqual(await client.qr(),{qr:null});assert.ok(urls.every(u=>u.startsWith('http://wa-probe-peer.railway.internal:3210/internal/peer/')));
  const forged=createPeerClient({enabled:true,secret,fetcher:async()=>new Response(JSON.stringify({data:report}))});await assert.rejects(forged.status(),{code:'PEER_UNAVAILABLE'});
 });
+test('manual attempts reset network budget and pairing restart drains credentials after QR expiry',async()=>{
+ const sockets=[],timers=[];let drained=0;
+ const auth={state:{creds:{}},save:async()=>{},drain:async()=>{drained++;},close:async()=>{}};
+ const c=createPeerController({auth,phone,revision,version:[2,3000,1],socketFactory:()=>{const s={ev:new EventEmitter(),end:()=>{},user:{id:phone+'@s.whatsapp.net'}};sockets.push(s);return s;},setTimer:fn=>{timers.push(fn);return 1;},clearTimer:()=>{}});
+ const closed=code=>sockets.at(-1).ev.emit('connection.update',{connection:'close',lastDisconnect:{error:{output:{statusCode:code}}}});
+ c.connect();for(let i=0;i<4;i++){closed(408);if(i<3){timers.shift()();await new Promise(setImmediate);}}
+ assert.equal(timers.length,0);c.connect();closed(515);assert.equal(timers.length,1);timers.shift()();await new Promise(setImmediate);assert.equal(drained,4);assert.equal(c.status().state,'connecting');
+ sockets.at(-1).ev.emit('connection.update',{connection:'open'});assert.equal(c.status().state,'connected');await c.close();
+});
+test('only explicit renewal after logout replaces own auth; concurrent and connected renewals refused',async()=>{
+ let renewed=0,resolve;const sockets=[];const auth={state:{creds:{}},save:async()=>{},close:async()=>{},renew:async()=>{renewed++;await new Promise(r=>resolve=r);}};
+ const c=createPeerController({auth,phone,revision,version:[2,3000,1],socketFactory:()=>{const s={ev:new EventEmitter(),end:()=>{}};sockets.push(s);return s;}});
+ await assert.rejects(c.renew());c.connect();sockets[0].ev.emit('connection.update',{connection:'close',lastDisconnect:{error:{output:{statusCode:401}}}});assert.throws(()=>c.connect());const pending=c.renew();await assert.rejects(c.renew());resolve();await pending;assert.equal(renewed,1);assert.equal(sockets.length,2);assert.equal(c.status().state,'connecting');await c.close();
+});

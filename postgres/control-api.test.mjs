@@ -48,16 +48,20 @@ async function fixture(t,{perOwnerLimit=50,secure=false,withAlerts=false,withGua
   return {db,engine,store,root,request,login,account,queries,alerts,sent,policies,now:()=>clock,advance:ms=>clock+=ms};
 }
 test('peer pairing and QR are Master-only, CSRF protected and audited without QR or bridge secrets',async t=>{
- let connected=0;const report={mode:'pairing_only',state:'idle',revision:'b'.repeat(40),phone_suffix:'0000',qr_available:false,code:0};
- const peerClient={configured:true,status:async()=>report,connect:async()=>{connected++;return report;},qr:async()=>({qr:'data:image/png;base64,c3ludGhldGlj'})};
+ let connected=0,renewed=0;const report={mode:'pairing_only',state:'idle',revision:'b'.repeat(40),phone_suffix:'0000',qr_available:false,code:0};
+ const peerClient={configured:true,status:async()=>report,connect:async()=>{connected++;return report;},renew:async()=>{renewed++;return report;},qr:async()=>({qr:'data:image/png;base64,c3ludGhldGlj'})};
  const app=await fixture(t,{peerClient}),master=await app.login(),admin=await app.account(master,'AdminPeer','admin'),user=await app.account(master,'UserPeer');
  assert.equal((await app.request('/api/general-admin/ai/peer')).status,401);
  assert.equal((await app.request('/api/general-admin/ai/peer',{cookie:user.cookie})).status,403);
  assert.equal((await app.request('/api/general-admin/ai/peer',{cookie:admin.cookie})).body.enabled,true);
- for(const suffix of ['/connect','/qr'])assert.equal((await app.request('/api/general-admin/ai/peer'+suffix,{method:suffix==='/connect'?'POST':'GET',cookie:admin.cookie,body:suffix==='/connect'?{}:undefined})).status,403);
+ for(const suffix of ['/connect','/renew','/qr'])assert.equal((await app.request('/api/general-admin/ai/peer'+suffix,{method:suffix!=='/qr'?'POST':'GET',cookie:admin.cookie,body:suffix!=='/qr'?{}:undefined})).status,403);
  assert.equal((await app.request('/api/general-admin/ai/peer/connect',{method:'POST',cookie:master,body:{},headers:{Origin:'https://attacker.example'}})).status,403);
  assert.equal((await app.request('/api/general-admin/ai/peer/connect',{method:'POST',cookie:master,body:{phone:'unapproved'}})).status,400);
  assert.equal(connected,0);assert.equal((await app.request('/api/general-admin/ai/peer/connect',{method:'POST',cookie:master,body:{}})).status,200);assert.equal(connected,1);
+ assert.equal((await app.request('/api/general-admin/ai/peer/renew',{method:'POST',cookie:master,body:{},headers:{Origin:'https://attacker.example'}})).status,403);
+ assert.equal((await app.request('/api/general-admin/ai/peer/renew',{method:'POST',cookie:master,body:{phone:'other'}})).status,400);
+ assert.equal(renewed,0);assert.equal((await app.request('/api/general-admin/ai/peer/renew',{method:'POST',cookie:master,body:{}})).status,200);assert.equal(renewed,1);
+ const renewRows=await app.db.all("SELECT * FROM instance_activity WHERE action='peer.pairing_renewed' ORDER BY id");assert.equal(renewRows.length,2);assert.equal(renewRows[1].actor_id,app.root.id);assert.equal(renewRows[1].outcome,'success');
  assert.ok((await app.request('/api/general-admin/ai/peer/qr',{cookie:master})).body.qr);
  const rows=await app.db.all("SELECT * FROM instance_activity WHERE action='peer.pairing_requested' ORDER BY id");assert.equal(rows.length,2);assert.equal(rows[0].actor_id,app.root.id);assert.equal(rows[0].outcome,'requested');assert.equal(rows[1].outcome,'success');assert.ok(!JSON.stringify(rows).includes('base64'));
 });
