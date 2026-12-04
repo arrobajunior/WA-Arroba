@@ -34,7 +34,7 @@ jobs:
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         with:
           name: private-homolog-image-evidence
-          run-id: 47343715419
+          run-id: 47346261105
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/independent-image-evidence
       - name: Authenticate to registry with read-only workflow credential
@@ -47,11 +47,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh attestation verify oci://ghcr.io/arrobajunior/wa-arroba-homolog-private@sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b \
+          gh attestation verify oci://ghcr.io/arrobajunior/wa-arroba-homolog-private@sha256:ded3c49757dd6ff1b26f84c7cad0dc54027dbfff7ac229397bd41bd138c4c4b2 \
             --repo arrobajunior/WA-Arroba \
             --signer-workflow arrobajunior/WA-Arroba/.github/workflows/homolog-image.yml \
-            --signer-digest b6fb95764f594ca75199d484bb6bb5b596f59917 \
-            --source-digest b6fb95764f594ca75199d484bb6bb5b596f59917 \
+            --signer-digest 494422357250faa1f2da24bcf0452138d2d29d47 \
+            --source-digest 494422357250faa1f2da24bcf0452138d2d29d47 \
             --source-ref refs/heads/infra/imagem-homolog --deny-self-hosted-runners \
             --predicate-type https://github.com/arrobajunior/WA-Arroba/attestations/homolog-bootstrap/v1 \
             --format json > "$RUNNER_TEMP/independent-image-evidence/cryptographic-verification.json"

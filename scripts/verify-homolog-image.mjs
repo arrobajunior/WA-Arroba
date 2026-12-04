@@ -1,6 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';
 import {IMAGE_POLICY as p,imageApi,packageIsPrivate,bootstrapPredicate,checkVerifiedStatements} from './homolog-image-policy.mjs';
-export const FIXED_IMAGE=Object.freeze({digest:'sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b',builderSha:'b6fb95764f594ca75199d484bb6bb5b596f59917',builderRun:47343715419,builderAttempt:1});
+export const FIXED_IMAGE=Object.freeze({digest:'sha256:ded3c49757dd6ff1b26f84c7cad0dc54027dbfff7ac229397bd41bd138c4c4b2',builderSha:'494422357250faa1f2da24bcf0452138d2d29d47',builderRun:47346261105,builderAttempt:1});
 const fail=code=>Object.assign(Error(code),{code});
 const canonical=v=>JSON.stringify(v,(_,a)=>a&&typeof a==='object'&&!Array.isArray(a)?Object.fromEntries(Object.keys(a).sort().map(k=>[k,a[k]])):a);
 export function fixedPredicate(value,{now=Date.now}={}){

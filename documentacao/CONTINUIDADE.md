@@ -1,4 +1,11 @@
 
+## 04/12/2026 10:43 Brasília — Build sem vínculo confirmado
+
+Run47346261105/job145086640874 na revisão494422357250faa1f2da24bcf0452138d2d29d47 terminou SUCCESS.17 testes da política/provisionador/workflow passaram no CI; preflight, identidade/escopos do token, build/push, metadados privados/sem vínculo imediatamente após publicação, assinatura OIDC e checagem final de assinatura/metadados passaram. Digestsha256:ded3c49757dd6ff1b26f84c7cad0dc54027dbfff7ac229397bd41bd138c4c4b2, fonte5be21940 fixa. Não houve unlink manual, mudança de visibilidade ou de acesso nesta rodada. Isso confirma operacionalmente a correção do vínculo usando PAT no registro e GITHUB_TOKEN sem packages:write.
+
+Verificador independente atualizado para o digest/run/builder novos exatos; não escolhe sua origem a partir do recibo baixado.20 testes locais aprovados,zero falhas/skips. Nova CI independente ainda em conferência. Automação completa e publicação de produção continuam pendentes; imagem segue homolog_bootstrap/production_eligible=false. Sem deploy ou mensagem real.
+
+
 ## 04/12/2026 — Causa do vínculo automático localizada e correção preparada
 
 A documentação oficial confirma que publicar com GITHUB_TOKEN vincula automaticamente o pacote ao repositório do workflow: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry . Remover apenas a label source não evita esse mecanismo. Inspeção dos actions fixados não encontrou configuração para desligar esse vínculo no token de workflow.
