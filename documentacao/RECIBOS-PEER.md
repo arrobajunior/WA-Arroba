@@ -38,3 +38,7 @@ O módulo de armazenamento de chave entra somente em `Dockerfile.peer`. As image
 3. Integrar o coletor autenticado ao painel sem transformar observação de eventos em aprovação de release. A comprovação de processamento pelo app continua separada.
 4. Só então preparar implantação específica em HOMOLOG, preservando sessão/volume e conferindo revisão efetiva. Habilitar a assinatura no peer e usar novo ensaio dentro do orçamento; não assinar o teste antigo.
 5. Compor a evidência final para candidato sobre a base de produção, assinaturas independentes de build/WhatsApp, broker separado e decisão Master da imagem exata. A automação completa continua desligada.
+
+### 04/12/2026 — Regressões de prazo e conversa reforçadas
+
+Assinatura agora exige JID direto também no ACK, recusando grupo mesmo quando remoteJidAlt aponta ao telefone esperado. A janela do nonce usa uma única leitura de relógio; teste incremental confirma exatamente90s, evitando1ms excedente entre chamadas.20 testes direcionados de recibos/probe/chave/verificador passaram após o reforço (além dos101 da rodada ampla anterior). Workflow inclui mudanças de evidência/receitas entre seus gatilhos. Nova CI deve conferir a revisão final; execução anterior eventualmente cancelada não equivale a falha funcional nem a sucesso dessa revisão. Sem deploy ou assinatura real.

@@ -2,7 +2,7 @@ name: Private WhatsApp test peer readiness
 on:
   push:
     branches: [preparacao/executor-ia, preparacao/recibos-peer]
-    paths: ['automation/peer*', 'automation/probe-auth*', 'postgres/control-api*', 'postgres/runtime*', 'postgres/server.mjs', 'Dockerfile.peer', 'Dockerfile.homolog', 'scripts/*probe.mjs', 'scripts/check-peer-image.mjs', 'package*.json', '.github/workflows/peer-readiness.yml']
+    paths: ['automation/peer*', 'automation/probe-auth*', 'automation/evidence-verifier*', 'postgres/control-api*', 'postgres/runtime*', 'postgres/server.mjs', 'Dockerfile.peer', 'Dockerfile.homolog', 'Dockerfile.postgres', 'scripts/*probe.mjs', 'scripts/check-peer-image.mjs', 'package*.json', '.github/workflows/peer-readiness.yml']
 permissions:
   contents: read
 concurrency:

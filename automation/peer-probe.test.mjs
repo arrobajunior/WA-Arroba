@@ -2,6 +2,9 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {createPeerProbe} from './peer-probe.mjs';
 import {safeProbeReport} from './peer-protocol.mjs';
 const phone='15550000000',revision='a'.repeat(40);
+test('probe validity uses one clock reading even when time advances between calls',()=>{
+ let time=1796290000000;const probe=createPeerProbe({phone,revision,now:()=>time++}),run=probe.arm(true);assert.equal(run.expires_at-run.started_at,90000);safeProbeReport(run);
+});
 test('peer replies only once to a fresh armed self-chat challenge, never history or other contacts',async()=>{
  let time=1796290000000,sends=[];const c=createPeerProbe({phone,revision,now:()=>time}),socket={user:{id:phone+'@s.whatsapp.net'},sendMessage:async(jid,body)=>{sends.push({jid,body});return{key:{id:'synthetic-reply'}};}};
  assert.throws(()=>c.arm(false));const run=c.arm(true);assert.throws(()=>c.arm(true));

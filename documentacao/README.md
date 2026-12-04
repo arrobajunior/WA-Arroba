@@ -641,3 +641,7 @@ Produção reconsultada online, sem mudanças: app4963ee6a, monitor519a07a3, DB2
 ### 04/12/2026 — Arquivo do workflow incluído no checkout do verificador
 
 A regressão adicional da revisãoa171dde falhou no CI47344718607 porque o sparse-checkout não incluía o próprio YAML lido pelo teste (ENOENT). Os dois testes de política anteriores passaram; nenhuma conferência de registro ou build novo ocorreu nesse run. Corrigido checkout para incluir explicitamente .github/workflows/verify-homolog-image.yml, mantendo permissões somente leitura, digest e identidade originais.18 testes locais aprovados; nova CI em conferência. A verificação real47344176666/attempt2 continua SUCCESS, sem apagar runs com falha.
+
+### 04/12/2026 — Regressões de prazo e conversa reforçadas
+
+Assinatura agora exige JID direto também no ACK, recusando grupo mesmo quando remoteJidAlt aponta ao telefone esperado. A janela do nonce usa uma única leitura de relógio; teste incremental confirma exatamente90s, evitando1ms excedente entre chamadas.20 testes direcionados de recibos/probe/chave/verificador passaram após o reforço (além dos101 da rodada ampla anterior). Workflow inclui mudanças de evidência/receitas entre seus gatilhos. Nova CI deve conferir a revisão final; execução anterior eventualmente cancelada não equivale a falha funcional nem a sucesso dessa revisão. Sem deploy ou assinatura real.

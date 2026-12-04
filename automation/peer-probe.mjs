@@ -7,7 +7,7 @@ export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now,obse
  function arm(connected){
   if(!connected)throw Error('PEER_NOT_CONNECTED');
   if(run&&now()-run.started<120000)throw Error('PEER_PROBE_COOLDOWN');
-  run={id:randomBytes(12).toString('hex'),started:now(),expires:now()+90000,seen:false,challengeId:null,sent:false,replyId:null,ack:0,error:null,observations:{notify:0,append:0,unreadable:0,exact:0,self:0}};return snapshot();
+  const started=now();run={id:randomBytes(12).toString('hex'),started,expires:started+90000,seen:false,challengeId:null,sent:false,replyId:null,ack:0,error:null,observations:{notify:0,append:0,unreadable:0,exact:0,self:0}};return snapshot();
  }
  const live=()=>run&&now()<run.expires;
  async function observe(socket,{messages,type},connected){
@@ -35,7 +35,7 @@ export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now,obse
  function acknowledge(updates){if(!live())return;for(const v of updates||[])if(run.replyId&&v.key?.id===run.replyId&&v.key?.fromMe===true&&Number.isInteger(v.update?.status)&&v.update.status>=0&&v.update.status<=5){
   run.ack=Math.max(run.ack,v.update.status);
   const normalize=jid=>String(jid||'').replace(/:\d+(?=@)/,'');
-  if([v.key.remoteJid,v.key.remoteJidAlt].some(jid=>jid&&[appPhone+'@s.whatsapp.net',run.replyChat].includes(normalize(jid)))&&v.update.status>=3){run.receiptAck=Math.max(run.receiptAck||0,v.update.status);run.replyDeliveredAt??=now();}
+  if(/@(s\.whatsapp\.net|lid)$/.test(normalize(v.key.remoteJid))&&[v.key.remoteJid,v.key.remoteJidAlt].some(jid=>jid&&[appPhone+'@s.whatsapp.net',run.replyChat].includes(normalize(jid)))&&v.update.status>=3){run.receiptAck=Math.max(run.receiptAck||0,v.update.status);run.replyDeliveredAt??=now();}
  }}
  function receipt(){
   if(!run||!observationSigner)return null;if(run.receipt)return structuredClone(run.receipt);
