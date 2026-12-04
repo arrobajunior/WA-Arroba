@@ -1,4 +1,13 @@
 
+## Validação final — vínculo automático resolvido em 04/12/2026
+
+Build47346261105/job145086640874, revisão494422357250faa1f2da24bcf0452138d2d29d47, SUCCESS; verificador independente47346758390/job145088375861, revisão7fb742ab6bb48c121aa04147ebbec79b89c25a3c, SUCCESS.17 testes no builder +3 no verificador passaram, sem etapas puladas;20 testes locais também passaram. Assinatura, identidade do builder, digest, origemCI/fonte e pacote privado/sem vínculo foram verificados independentemente. Metadados reais finais: visibility=private,owner=arrobajunior,repository=null.
+
+Imagem atual verificada: ghcr.io/arrobajunior/wa-arroba-homolog-private@sha256:ded3c49757dd6ff1b26f84c7cad0dc54027dbfff7ac229397bd41bd138c4c4b2. Nenhuma intervenção manual no pacote foi necessária. Credencial de registro package-only impediu o vínculo automático documentado para GITHUB_TOKEN; este último mantém somente packages:read e a identidade OIDC/atestação. Builder pode rodar nos gatilhos restritos da política, preservando todos os gates. Esta seção substitui a pendência antiga de desvinculação manual; os runs com falha permanecem históricos.
+
+Fontes: https://github.com/arrobajunior/WA-Arroba/actions/runs/47346261105 e https://github.com/arrobajunior/WA-Arroba/actions/runs/47346758390 . A imagem continua homolog_bootstrap/production_eligible=false, sem novo teste real WhatsApp ou deploy em qualquer ambiente. Ainda falta compor candidato sobre a produção vigente, recibos WhatsApp assinados, adapters de leitura, broker separado, aprovaçãoMaster autenticada e retorno monitorado. O verificador desta prova ainda fixa explicitamente cada digest/run/builder em código; não é a composição operacional completa. Não ativar AUTOMATION_ENABLED nem promover a branch inteira. Próximo passo concreto: assinatura de recibos na ponta independente de WhatsApp, com chave fora do aplicativo/IA/candidato e sem transformar o relatórioHMAC existente em atestação de release.
+
+
 ## 04/12/2026 10:43 Brasília — Build sem vínculo confirmado
 
 Run47346261105/job145086640874 na revisão494422357250faa1f2da24bcf0452138d2d29d47 terminou SUCCESS.17 testes da política/provisionador/workflow passaram no CI; preflight, identidade/escopos do token, build/push, metadados privados/sem vínculo imediatamente após publicação, assinatura OIDC e checagem final de assinatura/metadados passaram. Digestsha256:ded3c49757dd6ff1b26f84c7cad0dc54027dbfff7ac229397bd41bd138c4c4b2, fonte5be21940 fixa. Não houve unlink manual, mudança de visibilidade ou de acesso nesta rodada. Isso confirma operacionalmente a correção do vínculo usando PAT no registro e GITHUB_TOKEN sem packages:write.
