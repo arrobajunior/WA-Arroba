@@ -1,3 +1,9 @@
+## Conferência final da imagem — 04/12/2026
+
+[CI independente 47344869974](https://github.com/arrobajunior/WA-Arroba/actions/runs/47344869974) SUCCESS na revisão `9e2c495c1bd64166b7d2f534aead7773e63a9b01`: três testes do verificador e todas as etapas reais de assinatura/origem/digest/metadados passaram. Pacote privado, owner=arrobajunior, repository=null. 18 testes locais passaram. Continuidade atual em [infra/imagem-homolog — IMAGEM-HOMOLOG.md](https://github.com/arrobajunior/WA-Arroba/blob/infra/imagem-homolog/documentacao/IMAGEM-HOMOLOG.md).
+
+A imagem de bootstrap continua inelegível para produção. Publicação/assinatura reintroduziu vínculo que precisou de remoção manual; novos builds automáticos seguem bloqueados até resolver isso. Produção e HOMOLOG sem deploy ou variável alterados. Próximos componentes: candidato sobre base de produção, recibos WhatsApp assinados, adapters/broker/aprovação autenticada/retorno. Histórico de falhas preservado abaixo.
+
 ## Última validação — 04/12/2026
 
 Arroba autorizou acesso Actions Write do WA-Arroba somente ao pacote privado, sem Admin. Imagem `ghcr.io/arrobajunior/wa-arroba-homolog-private@sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b` construída e assinada; [verificador independente 47344176666, tentativa 2](https://github.com/arrobajunior/WA-Arroba/actions/runs/47344176666/attempts/2) SUCCESS confirmou assinatura/origem/digest/pacote privado sem vínculo. Não é imagem elegível para produção; `production_eligible=false`.
