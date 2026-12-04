@@ -21,6 +21,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            .github/workflows/verify-homolog-image.yml
             scripts/homolog-image-policy.mjs
             scripts/verify-homolog-image.mjs
             scripts/verify-homolog-image.test.mjs
