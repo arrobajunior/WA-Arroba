@@ -1,0 +1,15 @@
+# Imagem única e promoção controlada
+
+Dockerfile.release contém o mesmo aplicativo PostgreSQL para HOMOLOG e produção. scripts/release-entry.mjs lê release-image.json embutido no build, valida IDs exatos do projeto/ambiente/serviço e escolhe apenas o inicializador correspondente. Não há fallback para SQLite, ambiente desconhecido ou seleção por parâmetro HTTP. A revisão do runtime vem da imagem; digest e proveniência são conferidos externamente.
+
+HOMOLOG conserva WA_RUNTIME_MODE=homolog e seu inicializador/allowlists/banco isolado existentes. Na futura produção, WA_RUNTIME_MODE=production, PG_RUNTIME_ENABLED=true, PG_SCHEMA=wa_app, PG_RUNTIME_CONFIG_FILE=/app/data/postgres-runtime.json e PG_CA_FILE=/app/data/postgres-root.crt são obrigatórios. A imagem recusa variáveis HOMOLOG_/PEER_/PROBE_/REPAIR_ em produção; não copiar variáveis de teste para lá. Preservar todos os volumes, chaves, usuários e sessões. Uma réplica, overlap0 e draining60 continuam necessários para não duplicar sockets/escritores.
+
+O pipeline deve testar fonte exata, construir uma vez, publicar no pacote privado já existente e assinar o digest com identidade GitHub. Verificação criptográfica independente deve fixar workflow/revisão/fonte/predicate e confirmar pacote privado sem vínculo público. A atestação de build não autoriza produção; o bootstrap anterior permanece production_eligible=false.
+
+Primeira implantação por digest será somente no serviço WA-Homolog. Manter volume f90c745a-4766-4e5b-b167-3630320d420a, banco, CA e credenciais atuais. Ajustar startCommand para node scripts/release-entry.mjs e HOMOLOG_CI_BRANCH para preparacao/imagem-promovivel. Não reutilizar RAILWAY_GIT_COMMIT_SHA antigo como prova do artefato; leitura da revisão embutida sobrescreve esse metadado para o runtime. Conferir referência digest na Railway, SUCCESS, startup seguro, autenticação, sessões e novo ensaio autorizado dentro do orçamento4/24h.
+
+A Railway exige credencial do registro privado configurada no dashboard do serviço. As ferramentas não aceitam essa credencial; não publicar o pacote nem inserir token no código/variável do aplicativo para contornar. Se faltar, preparar digest validado e solicitar somente essa configuração ao usuário, sem pedir token no chat.
+
+Produção já está em PostgreSQL: deployment4963ee6a-ce0b-45e4-86be-48dff1d0a116, fonte971135dff273060dbaab8124231a782b25a50c44, Dockerfile.postgres e volume7ee07717-0582-4e75-9e2c-64144ad14bd8. Não repetir migração nem voltar ao SQLite. Antes da futura aprovação, conferir diferenças funcionais, evidência completa/recente, backup/restauração e plano de reversão. Preparar patch com o MESMO digest testado; sem recompilar/merge automático. Não aplicar produção sem aprovação da versão exata.
+
+Reversão: antes de novo tráfego, preservar e reativar a imagem/revisão anterior do mesmo runtime PostgreSQL; depois de novo tráfego, reverter código apenas se esquema/filas forem compatíveis. Não restaurar banco antigo nem reenviar mensagens automaticamente. Não apagar volumes ou sessões para corrigir deploy. Sucesso do build não equivale a deploy, ensaio WhatsApp ou homologação completa do publicador automático.

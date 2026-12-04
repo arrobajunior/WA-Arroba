@@ -1,3 +1,7 @@
+## 04/12/2026 — Imagem única para homologação e futura promoção em preparação
+
+Branch preparacao/imagem-promovivel: Dockerfile.release com inicialização por contexto exato do projeto/serviço/ambiente e revisão embutida no artefato. Mesma imagem contém PostgreSQL e isolamento HOMOLOG, sem recompilação na futura promoção; modo produção exige WA_RUNTIME_MODE=production e configuração runtime/CA existente, recusando variáveis de ensaio. Não usa SQLite nem migra o banco automaticamente.28 testes locais de entrada/runtime/observador passaram; CI remoto com builds, guardas e PostgreSQL real ainda pendente. Nenhum deploy/variável/mensagem/produção alterado. Detalhes e plano em IMAGEM-PROMOVIVEL.md.
+
 ## 04/12/2026 — Composição independente de recibo, banco e imagem preparada
 
 Branch `preparacao/atestacao-app`: leitor do ensaio no banco em transação read-only, composição Ed25519+registros persistidos+implantação OCI por digest e integração opcional/exclusiva ao verificador existente implementados. Rechecagem de identidade, nonce, mensagens, revisão, auditoria completa, janela de90s, prazo de15min e plataforma imutável entre leituras; leitura lenta não renova prova. Recibo parcial da ponta continua sem autoridade para release.

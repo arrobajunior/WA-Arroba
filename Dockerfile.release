@@ -1,0 +1,23 @@
+FROM node:24.21.0-bookworm-slim
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3210 DATA_DIR=/app/data
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates ffmpeg && rm -rf /var/lib/apt/lists/* \
+    && git config --system url."https://github.com/".insteadOf ssh://git@github.com/
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+COPY --chown=node:node media-storage.mjs media-input.mjs media-relay.mjs remote-media.mjs instance-settings.mjs image-convert.mjs compatibility-api.mjs server.mjs store.mjs auth.mjs transport.mjs branding.mjs guard-email.mjs alert-email.mjs connection-alerts.mjs incident-history.mjs instance-activity.mjs ./
+COPY --chown=node:node public ./public
+COPY --chown=node:node postgres/accounts.mjs postgres/ai-center.mjs postgres/ai-diagnostics.mjs postgres/auth-state.mjs postgres/branding.mjs postgres/compatibility-api.mjs postgres/connection-alerts.mjs postgres/connection-guard.mjs postgres/control-api.mjs postgres/database.mjs postgres/http.mjs postgres/incident-history.mjs postgres/instance-activity.mjs postgres/instances.mjs postgres/homolog-policy.mjs postgres/message-queue.mjs postgres/panel-messages.mjs postgres/persistence-crypto.mjs postgres/runtime.mjs postgres/serial-tasks.mjs postgres/github-ci.mjs postgres/release-flow.mjs postgres/session-diagnostics.mjs postgres/server.mjs postgres/store.mjs postgres/transport-ownership.mjs postgres/transport.mjs postgres/validation.mjs postgres/webhook-delivery.mjs postgres/manifest.json postgres/transfer.mjs postgres/schema.sql postgres/invariants.sql ./postgres/
+COPY --chown=node:node postgres/inspection-queue.mjs postgres/homolog-probe.mjs ./postgres/
+COPY --chown=node:node postgres/peer-receipt.mjs ./postgres/
+COPY --chown=node:node automation/peer-protocol.mjs automation/peer-observation.mjs ./automation/
+COPY --chown=node:node automation/policy.mjs automation/oci-manifest.mjs automation/access-check.mjs automation/access-journal.mjs automation/inspection-protocol.mjs ./automation/
+COPY --chown=node:node scripts/start-postgres.mjs scripts/start-homolog.mjs ./scripts/
+COPY --chown=node:node scripts/release-entry.mjs ./scripts/release-entry.mjs
+ARG WA_SOURCE_SHA
+RUN node -e "const s=process.env.WA_SOURCE_SHA;if(!/^[a-f0-9]{40}$/.test(s||''))process.exit(1);require('node:fs').writeFileSync('/app/release-image.json',JSON.stringify({schema:1,kind:'wa_postgres_release',source_sha:s}));"
+RUN mkdir /app/data && chown node:node /app/data && chmod 700 /app/data
+USER node
+EXPOSE 3210
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "scripts/release-entry.mjs"]
