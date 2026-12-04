@@ -1,0 +1,164 @@
+name: Build and independently verify promotable private image
+on:
+  push:
+    branches: [infra/imagem-promovivel]
+    paths: ['.github/workflows/release-image.yml', 'scripts/release-image-policy*']
+permissions:
+  contents: read
+concurrency:
+  group: promotable-private-image
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'arrobajunior/WA-Arroba' && github.ref == 'refs/heads/infra/imagem-promovivel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      attestations: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          path: builder
+          sparse-checkout: |
+            scripts/release-image-policy.mjs
+            scripts/release-image-policy.test.mjs
+            scripts/provision-private-package.mjs
+            .github/workflows/release-image.yml
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.21.0
+      - name: Test fixed publication policy
+        run: node --test builder/scripts/release-image-policy.test.mjs
+      - name: Require reviewed source CI and private unlinked package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-image-evidence"
+          node builder/scripts/release-image-policy.mjs preflight
+      - name: Require existing package-only publisher credential
+        env:
+          PRIVATE_GHCR_PUBLISH_TOKEN: ${{ secrets.PRIVATE_GHCR_PUBLISH_TOKEN }}
+        run: node builder/scripts/release-image-policy.mjs publish-token
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 7b445d31269223bca17db1a212185afe3b84136e
+          persist-credentials: false
+          path: application
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: arrobajunior
+          password: ${{ secrets.PRIVATE_GHCR_PUBLISH_TOKEN }}
+      - name: Build once and publish private candidate image
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: application
+          file: application/Dockerfile.release
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: WA_SOURCE_SHA=7b445d31269223bca17db1a212185afe3b84136e
+          tags: ghcr.io/arrobajunior/wa-arroba-homolog-private:release-7b445d31-${{ github.run_id }}-${{ github.run_attempt }}
+          labels: |
+            org.opencontainers.image.revision=7b445d31269223bca17db1a212185afe3b84136e
+            app.wa-arroba.scope=release-candidate
+      - name: Confirm privacy and bind provenance to actual image digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          node builder/scripts/release-image-policy.mjs package-state
+          node builder/scripts/release-image-policy.mjs predicate
+      - name: Attest candidate build without granting production authorization
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/arrobajunior/wa-arroba-homolog-private
+          subject-digest: ${{ steps.build.outputs.digest }}
+          predicate-type: https://github.com/arrobajunior/WA-Arroba/attestations/release-image/v1
+          predicate-path: ${{ runner.temp }}/release-image-evidence/predicate.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Save build metadata for independent verification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-image-build-metadata
+          path: ${{ runner.temp }}/release-image-evidence/
+          retention-days: 7
+          if-no-files-found: error
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release-image-policy.mjs
+            scripts/release-image-policy.test.mjs
+            scripts/provision-private-package.mjs
+            .github/workflows/release-image.yml
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.21.0
+      - name: Test independent verification policy
+        run: node --test scripts/release-image-policy.test.mjs
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: release-image-build-metadata
+          path: ${{ runner.temp }}/release-image-evidence
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Authenticate signature with exact workflow source identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          gh attestation verify "oci://ghcr.io/arrobajunior/wa-arroba-homolog-private@$IMAGE_DIGEST" \
+            --repo arrobajunior/WA-Arroba \
+            --signer-workflow arrobajunior/WA-Arroba/.github/workflows/release-image.yml \
+            --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" \
+            --source-ref refs/heads/infra/imagem-promovivel --deny-self-hosted-runners \
+            --predicate-type https://github.com/arrobajunior/WA-Arroba/attestations/release-image/v1 \
+            --format json > "$RUNNER_TEMP/release-image-evidence/cryptographic-verification.json"
+          node scripts/release-image-policy.mjs preflight
+          node scripts/release-image-policy.mjs verify-result
+      - name: Verify exact pulled image metadata and startup guard offline
+        env:
+          IMAGE_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/arrobajunior/wa-arroba-homolog-private@$IMAGE_DIGEST"
+          docker pull "$image"
+          docker run --rm --network none --read-only --pids-limit 128 --memory 256m --entrypoint node "$image" -e "const m=require('/app/release-image.json');if(m.source_sha!=='7b445d31269223bca17db1a212185afe3b84136e'||m.kind!=='wa_postgres_release')process.exit(1);console.log(JSON.stringify(m));"
+          set +e
+          docker run --rm --network none --read-only --pids-limit 128 --memory 256m "$image" > "$RUNNER_TEMP/release-image-evidence/startup-guard.txt" 2>&1
+          status=$?
+          set -e
+          test "$status" = 1
+          grep -q RELEASE_START_REFUSED "$RUNNER_TEMP/release-image-evidence/startup-guard.txt"
+      - name: Save authenticated image evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-release-image
+          path: ${{ runner.temp }}/release-image-evidence/
+          retention-days: 7
+          if-no-files-found: error

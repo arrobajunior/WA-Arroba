@@ -1,3 +1,9 @@
+## 04/12/2026 — Fonte da imagem única validada; build assinado em preparação
+
+Fonte fixa7b445d31269223bca17db1a212185afe3b84136e e árvore fb9f299bdd3d814b4fa2dab5e6284a9b37ad833d. CI47414906454/job145327933139 SUCCESS:64 testes existentes,193PG aprovados/1 opcional ignorado,81 automação/entrada e ensaio PG TCP/TLS/permissões/concorrência/dump-restore real separado aprovado. Builds PostgreSQL/HOMOLOG/release e guardas passaram. O opcional da suíte foi executado separadamente, não ficou sem verificação.
+
+Builder na branch infra/imagem-promovivel fixa fonte/CI/attempt/blob e usa somente credencial package-only já existente. Assinatura de candidato não concede produção. Segundo job independente sem token de escrita verifica identidade GitHub, pacote privado sem vínculo, digest/predicate exatos, metadados da imagem baixada e guarda sem rede; pipeline ainda em conferência. Nenhuma variável/deploy/mensagem/produção alterado. Não aplicar imagem antes de verificar job independente. Credencial de leitura GHCR na Railway é configuração do usuário; não é token WA-Reparo. Ver IMAGEM-PROMOVIVEL.md.
+
 ## 04/12/2026 — Imagem única para homologação e futura promoção em preparação
 
 Branch preparacao/imagem-promovivel: Dockerfile.release com inicialização por contexto exato do projeto/serviço/ambiente e revisão embutida no artefato. Mesma imagem contém PostgreSQL e isolamento HOMOLOG, sem recompilação na futura promoção; modo produção exige WA_RUNTIME_MODE=production e configuração runtime/CA existente, recusando variáveis de ensaio. Não usa SQLite nem migra o banco automaticamente.28 testes locais de entrada/runtime/observador passaram; CI remoto com builds, guardas e PostgreSQL real ainda pendente. Nenhum deploy/variável/mensagem/produção alterado. Detalhes e plano em IMAGEM-PROMOVIVEL.md.
