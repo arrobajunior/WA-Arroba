@@ -1,3 +1,9 @@
+## Etapa em preparação — recibos assinados da ponta WhatsApp (04/12/2026)
+
+[PR #5](https://github.com/arrobajunior/WA-Arroba/pull/5), branch `preparacao/recibos-peer`, revisão `a7d98e256567e56e3da7b95ed5c280407c90983a`: assinatura Ed25519 de eventos próprios, chave exclusiva do peer, consulta autenticada e validação por fingerprint externo preparadas. 101 testes locais passaram; [CI 47349704000](https://github.com/arrobajunior/WA-Arroba/actions/runs/47349704000) em conferência. Guia: [RECIBOS-PEER.md](https://github.com/arrobajunior/WA-Arroba/blob/preparacao/recibos-peer/documentacao/RECIBOS-PEER.md).
+
+Ativação começa desligada. Nenhum deploy, chave real, variável, sessão ou WhatsApp alterado. O recibo é `peer_events_only/release_eligible=false`, não atesta imagem/deploy/processamento do aplicativo e permanece recusado como evidência completa de release. O relatório HMAC antigo não é convertido em prova final; o teste antigo não é assinado retroativamente. Após CI: composição confiável para pin/contexto/coletor e só então implantação específica em HOMOLOG e novo ensaio dentro do orçamento.
+
 ## Ponto atual — vínculo automático resolvido em 04/12/2026
 
 [Build 47346261105](https://github.com/arrobajunior/WA-Arroba/actions/runs/47346261105) e [verificador independente 47346758390](https://github.com/arrobajunior/WA-Arroba/actions/runs/47346758390) SUCCESS: pacote privado, owner=arrobajunior, repository=null após publicação e assinatura, sem desvinculação manual. 20 testes locais e 17+3 testes no CI passaram. Corrigida autenticação do registro para o token clássico package-only cadastrado; GITHUB_TOKEN permanece packages:read e assina via OIDC. O mecanismo de vínculo automático do GITHUB_TOKEN é documentado oficialmente.
