@@ -1,4 +1,11 @@
 
+## Validação final dos recibos — 04/12/2026
+
+Revisão236479ed7014197caf1b8bd81c98901acdc36804, branch preparacao/recibos-peer:102 testes locais aprovados/zero falhas/skips. CI47350553305/job145101688383 SUCCESS:67 testes remotos, builds peer/painel, recusa de ativação implícita, boot sem rede/raiz somente leitura/UID1000, sessão exclusiva, chave sintética0600, metadados públicos e recibo nulo sem eventos passaram; nenhuma etapa pulada. Prova: https://github.com/arrobajunior/WA-Arroba/actions/runs/47350553305 .
+
+Código para revisão em PR5: https://github.com/arrobajunior/WA-Arroba/pull/5 . Não houve deploy, variável, chave real, mensagem ou alteração de sessão em HOMOLOG/produção. PEER_RECEIPTS_ENABLED continua não ativado nos serviços reais por esta etapa. O novo recibo só atesta eventos do peer e não habilita release. Próximo concreto: composição confiável para fixar chave/contexto e coletar o recibo no painel; depois preparar implantação específica em HOMOLOG e novo ensaio dentro do orçamento. Nenhuma necessidade de novo token do usuário nesta preparação.
+
+
 ## 04/12/2026 — Assinatura de eventos WhatsApp preparada
 
 Nova branch preparacao/recibos-peer. Contrato e signer Ed25519 da ponta independente, armazenamento exclusivo/0600 da chave, leitura autenticada de recibo/chave pública e validação com pin externo preparados. Ativação desligada por padrão; nenhum deploy, chave real, variável ou WhatsApp alterado.101 testes locais aprovados/zero falhas/skips; CI com builds e boot sintético sem rede em conferência.
