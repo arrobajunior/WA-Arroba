@@ -1,3 +1,39 @@
+## 04/12/2026 — HOMOLOG: entrega e recibo assinado confirmados
+
+Segundo ensaio real `f047864f7c01b3c7ee785e47`, observado no painel às16:03:31 (America/Sao_Paulo): desafio observado, resposta no aplicativo, ACK do envio `device` e ACK da resposta3. Resultado: **entrega entre contas confirmada e assinatura Ed25519 do recibo confirmada**, novamente conferidas após recarregar a página. O resultado verde aguarda o commit de auditoria no coletor. Não foi executado reinício adicional para ensaiar persistência do recibo assinado em produção; o reinício continua coberto por testes sintéticos. O primeiro resultado de entrega foi recuperado do banco após a implantação de ajuste do pin.
+
+| Componente HOMOLOG | Revisão executada | Deployment Railway |
+| --- | --- | --- |
+| WA-Probe-Peer | `5355833fbd89455683710e72838f9fd58118ad98` | `052e63d2-f464-42ab-bfab-83aedc15bf48` SUCCESS |
+| WA-Homolog | `82769f6c1223ea8045e23b5aa22b665cbd27c2d3` | `71b7c753-a881-4e85-8881-61de76c1b603` SUCCESS |
+
+Peer usa snapshot `homolog/snapshot-recibos-5355833`; app mantém snapshot `homolog/snapshot-recibos-82769f6`. Não mover os snapshots. `HOMOLOG_PEER_EXPECTED_REVISION` foi ajustada à revisão testada/real do peer; chave pública e fingerprint foram conferidas pelo deployment Railway exato e permaneceram iguais: `b70ec22e96510306c57fbe8be61cd3652a872974e6496e995104ab7673a76a56`. A chave privada não foi lida nem transportada. Log seguro do peer após o segundo teste: `peer.receipt_state/ack_identity_verified`, sem identidades ou conteúdo.
+
+Correção do ACK por LID: o Baileys6.7.24 expõe `senderLid`/`senderPn` em `Utils/decode-wa-message.js` e o ACK direto usa `key.remoteJid` em `Socket/messages-recv.js`. Agora o nonce fresco associa o LID ao remetente esperado, inclusive PN com senderLid; ACK usa o mesmo replyId/fromMe e conversa comprovada. Alternativamente consulta apenas o mapa existente da conexão, quando disponível. PN contraditório, grupo, conversa ausente, lookup falho/tardio e nonce substituído continuam recusados; no máximo duas consultas de LID e estados fixos deduplicados por ensaio. Não relaxar a validação para aceitar ACK sem identidade.
+
+Validação da correção5355833:27 testes locais finais peer/probe/assinatura aprovados. [CI peer47401012510](https://github.com/arrobajunior/WA-Arroba/actions/runs/47401012510), job145279130731 SUCCESS:84 testes/zero falhas/skips, imagens e boot sintético isolado. [CI PostgreSQL47401012425](https://github.com/arrobajunior/WA-Arroba/actions/runs/47401012425), job145279263199 SUCCESS:64 testes existentes,179 PostgreSQL aprovados/1 opcional da suíte ignorado; o ensaio real descartável de TCP/TLS/permissões/concorrência/dump-restore foi executado separadamente e passou, sem skip. Run anteriorb821f92 foi substituído por esta revisão final; não usá-lo para deploy.
+
+Foram iniciados dois ensaios nesta etapa, com nonces diferentes, protegidos pelo limite4/24h e cooldown. Primeiro4af8d16c2c794ba4d2909b42: entrega passou/assinatura pendente, preservado sem assinatura retroativa. Segundo acima: entrega e assinatura passaram. Nenhuma repetição automática de envio incerto, desconexão ou renovação de QR. Volumes, usuários e sessões foram preservados.
+
+Conferência final: HOMOLOG sem mudanças pendentes; produção permanece no deployment `4963ee6a-ce0b-45e4-86be-48dff1d0a116` SUCCESS, sem patch e com volume preservado. Escopo do recibo continua `peer_events_only/release_eligible=false`: esse marco comprova a coleta/validação dos eventos da ponta, não digest/deployment/processamento do aplicativo. Próximo concreto: compor atestação independente completa do artefato, implantação e processamento do app; depois integrar publicador ao painel com aprovação Master vinculada à imagem exata. Não habilitar publicação ou produção com base neste recibo parcial. Código e evidências na [PR #6](https://github.com/arrobajunior/WA-Arroba/pull/6).
+
+## 04/12/2026 — Primeiro ensaio com assinatura: entrega passou, recibo pendente
+
+Implantação autorizada pelo usuário exclusivamente em HOMOLOG. Peer2bcbc1f3-d678-4ebc-bbfd-9963d1c25d0f e painel15ef40a3-ae6d-48f0-a530-b7f31dc09922 SUCCESS, ambos no código82769f6c1223ea8045e23b5aa22b665cbd27c2d3; volumes e sessões preservados. Chave pública Ed25519 conferida no log de deployment exato e fingerprint recomputada: b70ec22e96510306c57fbe8be61cd3652a872974e6496e995104ab7673a76a56. Pins públicos cadastrados no app; chave privada não lida nem transportada.
+
+Ensaio real4af8d16c2c794ba4d2909b42: desafio observado, resposta no aplicativo, ACK do envio device/3 e ACK da resposta3; entrega entre contas confirmada. Recibo continuou pendente até o fim da janela. NÃO homologar assinatura nem liberar produção por esse resultado. Painel consultou e confirmou o CI47397478076 da revisão implantada.
+
+Revisão do código identificou ausência de associação do ACK por LID ao LID comprovado pelo desafio ou ao mapa Signal da própria conexão. Correção preparada: correlaciona o mesmo replyId/fromMe/ACK3-5 com identidade esperada, recusa PN conflitante/grupo/conversa ausente, limita consultas e descarta resolução tardia de nonce vencido/substituído. Diagnóstico usa somente estados fixos deduplicados, sem JIDs, telefones, conteúdo ou chaves. Local:82 testes direcionados passaram antes da última regressão de conflito;26 testes finais peer/probe/assinatura passaram. CI remoto da correção ainda pendente; próximo implantar só peer corrigido, conferir mesma chave pública, ajustar revisão esperada no painel e repetir ensaio dentro de4/24h sem reenviar resultado incerto. Produção e publicação seguem bloqueadas.
+
+## 04/12/2026 — Coletor validado; implantação HOMOLOG pendente
+
+Código `82769f6c1223ea8045e23b5aa22b665cbd27c2d3`, [PR #6](https://github.com/arrobajunior/WA-Arroba/pull/6). Local:245 aprovados/zero falhas/1 opcional ignorado. CI [peer47397477976](https://github.com/arrobajunior/WA-Arroba/actions/runs/47397477976) SUCCESS (77 testes, builds e boot isolado); CI [PostgreSQL47397478076](https://github.com/arrobajunior/WA-Arroba/actions/runs/47397478076) SUCCESS (suítes, builds, TLS/permissões/concorrência/dump-restore real descartável, inclusive o caso opcional local). UI sintética aprovada.
+
+Patch Railway `b0b8a33b-169d-499f-b5df-0e23cf4a0ee6` preparado e revisado em HOMOLOG: somente WA-Probe-Peer, snapshot `homolog/snapshot-recibos-82769f6` no SHA acima e ativação de recibos pendentes. Não houve aplicação, chave real, mensagem ou alteração de variável ativa. Produção continua no deployment4963ee6a-ce0b-45e4-86be-48dff1d0a116 SUCCESS/sem patch.
+
+Próximo: confirmação específica para implantar peer em HOMOLOG, conferir chave pública pelo deployment Railway correto, fixá-la e implantar painel testado; depois um novo ensaio autorizado nos números exclusivos dentro do limite. Preservar volumes/sessões. Não habilita release/produção. Plano e identificadores em [COLETOR-RECIBOS.md](COLETOR-RECIBOS.md).
+
+
 # Histórico
 
 ## Base anterior, verificada no GitHub em 18/11/2026
@@ -731,3 +767,9 @@ Recebimento e ACK agora só usam remoteJidAlt/senderPn para resolver LID. Um JID
 Revisão236479ed7014197caf1b8bd81c98901acdc36804, branch preparacao/recibos-peer:102 testes locais aprovados/zero falhas/skips. CI47350553305/job145101688383 SUCCESS:67 testes remotos, builds peer/painel, recusa de ativação implícita, boot sem rede/raiz somente leitura/UID1000, sessão exclusiva, chave sintética0600, metadados públicos e recibo nulo sem eventos passaram; nenhuma etapa pulada. Prova: https://github.com/arrobajunior/WA-Arroba/actions/runs/47350553305 .
 
 Código para revisão em PR5: https://github.com/arrobajunior/WA-Arroba/pull/5 . Não houve deploy, variável, chave real, mensagem ou alteração de sessão em HOMOLOG/produção. PEER_RECEIPTS_ENABLED continua não ativado nos serviços reais por esta etapa. O novo recibo só atesta eventos do peer e não habilita release. Próximo concreto: composição confiável para fixar chave/contexto e coletar o recibo no painel; depois preparar implantação específica em HOMOLOG e novo ensaio dentro do orçamento. Nenhuma necessidade de novo token do usuário nesta preparação.
+
+## 04/12/2026 — Coletor de recibos e painel preparados
+
+Branch preparacao/coletor-recibos: leitura do recibo assinada vinculada ao ensaio, pin público exclusivo de configuração HOMOLOG, validação Ed25519/nonce/revisão/IDs/tempo, persistência privada e revalidação após reinício preparadas. Painel distingue assinatura da entrega; API somente leitura não recebe chave ou prova do navegador. Assinatura não aparece confirmada antes do commit de auditoria. Evento público do peer permite provisionar o pin via logs do deployment Railway correto, sem ler chave privada ou confiar na ponteHMAC.
+
+Guia: [COLETOR-RECIBOS.md](COLETOR-RECIBOS.md). Testes locais e UI sintética aprovados; CI novo em conferência. Nenhum deploy, variável, chave real ou envio WhatsApp alterado. Depois dos testes, preparar patch revisável exclusivamente de HOMOLOG e obter confirmação específica de implantação antes de aplicar. Produção e automação completa permanecem bloqueadas.

@@ -4,10 +4,10 @@ const required=['Existing and embedded tests','Build separate PostgreSQL image',
 const states=['queued','in_progress','completed','waiting','pending','requested'];
 const conclusions=['success','failure','cancelled','skipped','timed_out','action_required','neutral','stale'];
 const number=v=>Number.isSafeInteger(v)&&v>0;
-export function createGithubCiObserver({sourceSha,candidateId=null,fetcher=fetch,now=Date.now,cacheMs=120000}={}){
+export function createGithubCiObserver({sourceSha,sourceBranch='homolog/central-ia',candidateId=null,fetcher=fetch,now=Date.now,cacheMs=120000}={}){
  const validCandidate=candidateId===null||typeof candidateId==='string'&&/^[a-f0-9]{24}$/.test(candidateId);
- const branch=candidateId===null?'homolog/central-ia':'automation/candidate/'+candidateId;
- const configured=validCandidate&&/^[a-f0-9]{40}$/.test(sourceSha||'');let cached,expires=0,active;
+ const branch=candidateId===null?sourceBranch:'automation/candidate/'+candidateId;
+ const configured=validCandidate&&['homolog/central-ia','preparacao/coletor-recibos'].includes(sourceBranch)&&/^[a-f0-9]{40}$/.test(sourceSha||'');let cached,expires=0,active;
  async function get(path){
   const r=await fetcher('https://api.github.com/repos/'+repo+'/'+path,{method:'GET',redirect:'error',headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10','User-Agent':'WA-Arroba-HOMOLOG-CI'},signal:AbortSignal.timeout(8000)});
   if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error('CI_UNAVAILABLE');}

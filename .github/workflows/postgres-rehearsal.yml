@@ -1,7 +1,7 @@
 name: PostgreSQL isolated rehearsal
 on:
   push:
-    branches: [preparacao/postgresql, homolog/central-ia]
+    branches: [preparacao/postgresql, homolog/central-ia, preparacao/coletor-recibos]
     paths:
       - '**/*.mjs'
       - 'public/**'
@@ -68,10 +68,10 @@ jobs:
           test "$result" = 1
           grep -q 'Falha no serviço' "$RUNNER_TEMP/image-check.log"
       - name: Build isolated HOMOLOG image
-        if: github.ref == 'refs/heads/homolog/central-ia'
+        if: github.ref == 'refs/heads/homolog/central-ia' || github.ref == 'refs/heads/preparacao/coletor-recibos'
         run: docker build -f Dockerfile.homolog --iidfile "$RUNNER_TEMP/wa-ci-evidence/homolog-image-id.txt" -t wa-homolog:ci .
       - name: HOMOLOG image refuses missing isolated context
-        if: github.ref == 'refs/heads/homolog/central-ia'
+        if: github.ref == 'refs/heads/homolog/central-ia' || github.ref == 'refs/heads/preparacao/coletor-recibos'
         run: |
           set +e
           docker run --rm --network none --read-only --tmpfs /app/data:uid=1000,gid=1000,mode=0700 wa-homolog:ci > "$RUNNER_TEMP/wa-ci-evidence/homolog-guard.txt" 2>&1
