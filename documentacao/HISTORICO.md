@@ -679,3 +679,9 @@ Regressão adicional garante que workflow independente fixa imagem/digest/run/bu
 ### 04/12/2026 — Arquivo do workflow incluído no checkout do verificador
 
 A regressão adicional da revisãoa171dde falhou no CI47344718607 porque o sparse-checkout não incluía o próprio YAML lido pelo teste (ENOENT). Os dois testes de política anteriores passaram; nenhuma conferência de registro ou build novo ocorreu nesse run. Corrigido checkout para incluir explicitamente .github/workflows/verify-homolog-image.yml, mantendo permissões somente leitura, digest e identidade originais.18 testes locais aprovados; nova CI em conferência. A verificação real47344176666/attempt2 continua SUCCESS, sem apagar runs com falha.
+
+## Validação final — 04/12/2026
+
+CI47344869974/job145081819417 na revisão9e2c495c1bd64166b7d2f534aead7773e63a9b01 terminou SUCCESS:3 testes de política/fixação do workflow, download do recibo do builder original, autenticação packages:read, assinatura Sigstore/identidade/ref e metadados privados/sem vínculo passaram. Diagnóstico confirmou novamente owner=arrobajunior,visibility=private,repository=null.18 testes locais aprovados,zero falhas/skips. Prova: https://github.com/arrobajunior/WA-Arroba/actions/runs/47344869974 .
+
+Imagem de bootstrap real privada assinada e verificada: ghcr.io/arrobajunior/wa-arroba-homolog-private@sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b. Continua production_eligible=false. Build automático bloqueado pela pendência de vínculo recriado durante publicação; unlink manual foi necessário nesta rodada. Nenhum deploy ou mudança de variável Railway realizado; produção e HOMOLOG seguem nas revisões anteriores. Próximo trabalho é resolver esse vínculo no builder e compor prova de candidato/recibos WhatsApp assinados/adapters/broker/aprovação/retorno. Não habilitar automação completa com esta imagem de bootstrap.

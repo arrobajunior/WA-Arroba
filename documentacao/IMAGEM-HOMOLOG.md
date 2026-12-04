@@ -1,4 +1,11 @@
 
+## Validação final — 04/12/2026
+
+CI47344869974/job145081819417 na revisão9e2c495c1bd64166b7d2f534aead7773e63a9b01 terminou SUCCESS:3 testes de política/fixação do workflow, download do recibo do builder original, autenticação packages:read, assinatura Sigstore/identidade/ref e metadados privados/sem vínculo passaram. Diagnóstico confirmou novamente owner=arrobajunior,visibility=private,repository=null.18 testes locais aprovados,zero falhas/skips. Prova: https://github.com/arrobajunior/WA-Arroba/actions/runs/47344869974 .
+
+Imagem de bootstrap real privada assinada e verificada: ghcr.io/arrobajunior/wa-arroba-homolog-private@sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b. Continua production_eligible=false. Build automático bloqueado pela pendência de vínculo recriado durante publicação; unlink manual foi necessário nesta rodada. Nenhum deploy ou mudança de variável Railway realizado; produção e HOMOLOG seguem nas revisões anteriores. Próximo trabalho é resolver esse vínculo no builder e compor prova de candidato/recibos WhatsApp assinados/adapters/broker/aprovação/retorno. Não habilitar automação completa com esta imagem de bootstrap.
+
+
 ## 04/12/2026 — Imagem privada e assinatura verificadas independentemente
 
 Verificador47344176666/attempt2/job145080284112 SUCCESS em revisãof7ce9c5f327d7e65d4d36e923a3ee7fcf9f8f7bc. Todas as etapas passaram, inclusive criptografia com identidade/revisão/ref fixadas e política adicional de digest/fonte/metadados. PACKAGE_METADATA confirmou name=wa-arroba-homolog-private,type=container,visibility=private,owner=arrobajunior,repository=null. Digest verificado sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b; fonte5be21940f6eb833dfd02e6f4d7ad4633b607f9e0; builderb6fb95764f594ca75199d484bb6bb5b596f59917/run47343715419/attempt1. Artefato de evidências15846557618/digestsha256:27948abf33101abf17867dc8be7197d63c39fa0d5e3798b3dc917884b5c33726 (retenção7dias).
