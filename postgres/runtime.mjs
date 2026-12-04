@@ -45,7 +45,7 @@ export async function postgresRuntimeConfig(env){
    assertHomolog(env);if(!peer||!crossProbe||!receiptKeys.every(k=>typeof env[k]==='string'&&env[k]))invalid();
    try{const encoded=env.HOMOLOG_PEER_PUBLIC_KEY_BASE64;if(encoded.length>300||Buffer.from(encoded,'base64').toString('base64')!==encoded)invalid();receiptPin=peerReceiptPin({publicKey:Buffer.from(encoded,'base64').toString('utf8'),keyId:env.HOMOLOG_PEER_KEY_ID,peerRevision:env.HOMOLOG_PEER_EXPECTED_REVISION});}catch{invalid();}
   }
-  if(env.HOMOLOG_CI_BRANCH!==undefined){assertHomolog(env);if(!['homolog/central-ia','preparacao/coletor-recibos'].includes(env.HOMOLOG_CI_BRANCH))invalid();}
+  if(env.HOMOLOG_CI_BRANCH!==undefined){assertHomolog(env);if(!['homolog/central-ia','preparacao/coletor-recibos','preparacao/imagem-promovivel'].includes(env.HOMOLOG_CI_BRANCH))invalid();}
   let ssl;if(env.PG_CA_FILE){try{ssl={ca:await readFile(env.PG_CA_FILE,'utf8')};}catch{throw Error('POSTGRES_CA_UNAVAILABLE');}if(!ssl.ca.trim())invalid();}
   // Validate before constructing the application; never log the input URL/key or filesystem errors.
   postgresPoolOptions({databaseUrl,max,ssl});

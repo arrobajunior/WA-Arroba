@@ -1,7 +1,7 @@
 name: PostgreSQL isolated rehearsal
 on:
   push:
-    branches: [preparacao/postgresql, homolog/central-ia, preparacao/coletor-recibos]
+    branches: [preparacao/postgresql, homolog/central-ia, preparacao/coletor-recibos, preparacao/imagem-promovivel]
     paths:
       - '**/*.mjs'
       - 'public/**'
@@ -68,10 +68,10 @@ jobs:
           test "$result" = 1
           grep -q 'Falha no serviço' "$RUNNER_TEMP/image-check.log"
       - name: Build isolated HOMOLOG image
-        if: github.ref == 'refs/heads/homolog/central-ia' || github.ref == 'refs/heads/preparacao/coletor-recibos'
+        if: github.ref == 'refs/heads/homolog/central-ia' || github.ref == 'refs/heads/preparacao/coletor-recibos' || github.ref == 'refs/heads/preparacao/imagem-promovivel'
         run: docker build -f Dockerfile.homolog --iidfile "$RUNNER_TEMP/wa-ci-evidence/homolog-image-id.txt" -t wa-homolog:ci .
       - name: HOMOLOG image refuses missing isolated context
-        if: github.ref == 'refs/heads/homolog/central-ia' || github.ref == 'refs/heads/preparacao/coletor-recibos'
+        if: github.ref == 'refs/heads/homolog/central-ia' || github.ref == 'refs/heads/preparacao/coletor-recibos' || github.ref == 'refs/heads/preparacao/imagem-promovivel'
         run: |
           set +e
           docker run --rm --network none --read-only --tmpfs /app/data:uid=1000,gid=1000,mode=0700 wa-homolog:ci > "$RUNNER_TEMP/wa-ci-evidence/homolog-guard.txt" 2>&1
@@ -79,6 +79,21 @@ jobs:
           set -e
           test "$result" = 1
           grep -q 'Inicialização recusada' "$RUNNER_TEMP/wa-ci-evidence/homolog-guard.txt"
+      - name: Test universal release entry and evidence composition
+        if: github.ref == 'refs/heads/preparacao/imagem-promovivel'
+        run: node --test --test-concurrency=2 scripts/release-entry.test.mjs automation/*.test.mjs
+      - name: Build universal promotable image
+        if: github.ref == 'refs/heads/preparacao/imagem-promovivel'
+        run: docker build -f Dockerfile.release --build-arg WA_SOURCE_SHA="$GITHUB_SHA" -t wa-release:ci .
+      - name: Release image refuses missing context without database or WhatsApp
+        if: github.ref == 'refs/heads/preparacao/imagem-promovivel'
+        run: |
+          set +e
+          docker run --rm --network none --read-only wa-release:ci > "$RUNNER_TEMP/release-guard.txt" 2>&1
+          result=$?
+          set -e
+          test "$result" = 1
+          grep -q RELEASE_START_REFUSED "$RUNNER_TEMP/release-guard.txt"
       - name: Start disposable PostgreSQL with verified TLS
         run: |
           mkdir -p "$RUNNER_TEMP/wa-tls"
