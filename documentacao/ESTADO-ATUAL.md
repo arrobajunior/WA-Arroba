@@ -1,3 +1,11 @@
+## Ponto atual — vínculo automático resolvido em 04/12/2026
+
+[Build 47346261105](https://github.com/arrobajunior/WA-Arroba/actions/runs/47346261105) e [verificador independente 47346758390](https://github.com/arrobajunior/WA-Arroba/actions/runs/47346758390) SUCCESS: pacote privado, owner=arrobajunior, repository=null após publicação e assinatura, sem desvinculação manual. 20 testes locais e 17+3 testes no CI passaram. Corrigida autenticação do registro para o token clássico package-only cadastrado; GITHUB_TOKEN permanece packages:read e assina via OIDC. O mecanismo de vínculo automático do GITHUB_TOKEN é documentado oficialmente.
+
+Imagem atual `ghcr.io/arrobajunior/wa-arroba-homolog-private@sha256:ded3c49757dd6ff1b26f84c7cad0dc54027dbfff7ac229397bd41bd138c4c4b2`, fonte5be21940, builder49442235. Apenas homolog_bootstrap/production_eligible=false. Gatilhos restritos do builder agora podem rodar com essa separação de credenciais e todos os gates; a antiga necessidade de unlink manual foi resolvida. O verificador desta prova ainda fixa cada imagem/run/revisão em código.
+
+Nenhum deploy, variável Railway, sessão ou WhatsApp foi alterado nesta etapa. Próximo: assinatura de recibos na ponta independente WhatsApp, chave fora do aplicativo/IA/candidato; depois adapters/broker/aprovação/retorno. Automação completa ainda NÃO habilitada. Continuidade em [infra/imagem-homolog — IMAGEM-HOMOLOG.md](https://github.com/arrobajunior/WA-Arroba/blob/infra/imagem-homolog/documentacao/IMAGEM-HOMOLOG.md). Registros anteriores abaixo são históricos.
+
 ## Conferência final da imagem — 04/12/2026
 
 [CI independente 47344869974](https://github.com/arrobajunior/WA-Arroba/actions/runs/47344869974) SUCCESS na revisão `9e2c495c1bd64166b7d2f534aead7773e63a9b01`: três testes do verificador e todas as etapas reais de assinatura/origem/digest/metadados passaram. Pacote privado, owner=arrobajunior, repository=null. 18 testes locais passaram. Continuidade atual em [infra/imagem-homolog — IMAGEM-HOMOLOG.md](https://github.com/arrobajunior/WA-Arroba/blob/infra/imagem-homolog/documentacao/IMAGEM-HOMOLOG.md).
