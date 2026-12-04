@@ -3,6 +3,8 @@ import {openProbeAuth} from './probe-auth.mjs';
 import {createPeerController} from './peer-controller.mjs';
 import {PEER_PATHS,verifyPeerRequest,peerEnvelope} from './peer-protocol.mjs';
 import {peerConfig} from './peer-config.mjs';
+import {openPeerSigningKey} from './peer-signing-key.mjs';
+import {createPeerObservationSigner} from './peer-observation.mjs';
 export async function createPeerServer({config,controller,host='::',now=Date.now}={}){
  const nonces=new Map();let closing=false;
  const server=createServer(async(req,res)=>{
@@ -14,7 +16,7 @@ export async function createPeerServer({config,controller,host='::',now=Date.now
    const nonce=verifyPeerRequest(config.secret,req.url,req.headers,{now});for(const [n,time]of nonces)if(time<now()-120000)nonces.delete(n);
    if(nonces.has(nonce)||nonces.size>=500)throw Error();nonces.set(nonce,now());
    const chunks=[];let size=0;for await(const part of req){size+=part.length;if(size>2)throw Error();chunks.push(part);}if(Buffer.concat(chunks).toString()!=='{}')throw Error();
-   const result=await (req.url.endsWith('/probe-arm')?controller.armProbe():req.url.endsWith('/probe-report')?controller.probeReport():req.url.endsWith('/renew')?controller.renew():req.url.endsWith('/connect')?controller.connect():req.url.endsWith('/qr')?controller.qr():controller.status());send(200,peerEnvelope(config.secret,nonce,result,{now}));
+   const result=await (req.url.endsWith('/probe-receipt')?controller.probeReceipt():req.url.endsWith('/receipt-status')?controller.receiptStatus():req.url.endsWith('/probe-arm')?controller.armProbe():req.url.endsWith('/probe-report')?controller.probeReport():req.url.endsWith('/renew')?controller.renew():req.url.endsWith('/connect')?controller.connect():req.url.endsWith('/qr')?controller.qr():controller.status());send(200,peerEnvelope(config.secret,nonce,result,{now}));
   }catch{send(401,{error:'PEER_REQUEST_REJECTED'});}
  });server.requestTimeout=5000;server.headersTimeout=5000;server.maxHeadersCount=30;
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(config.port,host,resolve);});
@@ -27,7 +29,9 @@ export async function runPeer(env=process.env){
  const close=async()=>{if(stopping)return;stopping=true;await startup;try{await service?.close();}catch{process.exitCode=1;}};
  const fatal=()=>{process.exitCode=1;process.stderr.write('PEER_RUNTIME_STOPPED\n');void close();};
  process.on('SIGTERM',()=>{void close();});process.on('SIGINT',()=>{void close();});process.on('unhandledRejection',fatal);process.on('uncaughtException',fatal);
- try{const auth=await openProbeAuth(config.dataDir);controller=createPeerController({...config,auth,onFatal:fatal,onState:value=>process.stdout.write(JSON.stringify({action:'peer.state_changed',time:new Date().toISOString(),...value})+'\n')});
+ try{const signing=config.receiptsEnabled?await openPeerSigningKey(config.dataDir):null;
+  const observationSigner=signing?createPeerObservationSigner({...config,privateKey:signing.privateKey}):null;
+  const auth=await openProbeAuth(config.dataDir);controller=createPeerController({...config,observationSigner,auth,onFatal:fatal,onState:value=>process.stdout.write(JSON.stringify({action:'peer.state_changed',time:new Date().toISOString(),...value})+'\n')});
   service=await createPeerServer({config,controller});startupDone();if(stopping){await service.close();return;}controller.restore();
  }catch{startupDone();await controller?.close().catch(()=>{});fatal();}
  return {close};

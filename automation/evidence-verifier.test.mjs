@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {createEvidenceVerifier,evidenceBytes} from './evidence-verifier.mjs';
 import {PROJECT,REPOSITORY,TARGETS} from './policy.mjs';
+import {createPeerObservationSigner} from './peer-observation.mjs';
 function fixture(){
  const build=generateKeyPairSync('ed25519'),peerKey=generateKeyPairSync('ed25519'),now=1796318000000,iso=n=>new Date(now+n).toISOString(),workflow='d'.repeat(40),candidate='c'.repeat(40),base='b'.repeat(40),tree='e'.repeat(40),digest='sha256:'+'f'.repeat(64);
  const request={proposal_id:'a'.repeat(24),candidate_sha:candidate,base_sha:base,artifact_digest:digest,challenge_id:'1'.repeat(24)};
@@ -27,4 +28,11 @@ test('candidate must be based on current production with only allowed files; art
 });
 test('platform change during verification and reused signing keys fail closed',async()=>{
  const f=fixture();let n=0;f.setProduction(()=>({...f.p,sha:++n>1?'9'.repeat(40):f.p.sha}));await assert.rejects(f.create().check(f.request),{code:'VERIFICATION_BASE_CHANGED'});const a=fixture();a.opts.peerPublicKey=a.opts.buildPublicKey;assert.throws(a.create,{code:'VERIFIER_SEPARATE_KEYS_REQUIRED'});
+});
+test('valid signature of peer-only events cannot replace complete WhatsApp release evidence',async()=>{
+ const f=fixture(),keys=generateKeyPairSync('ed25519'),now=f.opts.now;
+ const signer=createPeerObservationSigner({privateKey:keys.privateKey,phone:'15550000000',appPhone:'15551111111',revision:'a'.repeat(40),now});
+ const envelope=signer.attest({mode:'cross_account',revision:'a'.repeat(40),id:f.request.challenge_id,started_at:now()-5000,expires_at:now()+5000,challenge_seen:true,challenge_id:'challenge',challenge_seen_at:now()-4000,reply_sent:true,reply_id:'reply',reply_sent_at:now()-3000,reply_delivered_at:now()-1000,reply_ack_evidence:3,error:null});
+ f.opts.peerPublicKey=signer.publicInfo().public_key;f.opts.peer.read=async()=>envelope;
+ await assert.rejects(f.create().check(f.request),{code:'WHATSAPP_CONTEXT_INVALID'});
 });

@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 // Ephemeral, single-use self-chat challenge. No arbitrary recipient or message API.
-export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now}={}){
+export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now,observationSigner=null}={}){
  if(!/^\d{6,20}$/.test(appPhone||''))throw Error('PEER_APP_PHONE_INVALID');
  const cross=appPhone!==phone;let run=null;
  const snapshot=()=>run?{mode:cross?'cross_account':'same_account_sync',id:run.id,revision,started_at:run.started,expires_at:run.expires,challenge_seen:run.seen,challenge_id:run.challengeId,reply_sent:run.sent,reply_id:run.replyId,reply_ack:run.ack,error:run.error,observations:{...run.observations}}:null;
@@ -28,10 +28,19 @@ export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now}={})
    if(!expectedChat||msg.key?.fromMe!==!cross||text!=='WA-HOMOLOG:'+own.id)continue;
    if(!/^[A-Za-z0-9_-]{1,160}$/.test(msg.key?.id||''))continue;
    if(run!==own||own.seen||!live())return;
-   own.seen=true;own.challengeId=msg.key.id;
-   try{const result=await socket.sendMessage(appPhone+'@s.whatsapp.net',{text:'WA-HOMOLOG-REPLY:'+own.id});if(run!==own)return;const id=result?.key?.id;if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,160}$/.test(id))throw Error();own.replyId=id;own.sent=true;}catch{own.error='PEER_REPLY_FAILED';}return;
+   own.seen=true;own.challengeId=msg.key.id;own.challengeSeenAt=now();
+   try{const result=await socket.sendMessage(appPhone+'@s.whatsapp.net',{text:'WA-HOMOLOG-REPLY:'+own.id});if(run!==own)return;const id=result?.key?.id;if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,160}$/.test(id))throw Error();own.replyId=id;own.sent=true;own.replySentAt=now();const chat=String(result?.key?.remoteJid||'').replace(/:\d+(?=@)/,'');own.replyChat=chat.endsWith('@lid')?chat:appPhone+'@s.whatsapp.net';}catch{own.error='PEER_REPLY_FAILED';}return;
   }
  }
- function acknowledge(updates){if(!live())return;for(const v of updates||[])if(run.replyId&&v.key?.id===run.replyId&&v.key?.fromMe===true&&Number.isInteger(v.update?.status)&&v.update.status>=0&&v.update.status<=5)run.ack=Math.max(run.ack,v.update.status);}
- return {arm,snapshot,observe,acknowledge,cancel:()=>{if(run)run.expires=now();}};
+ function acknowledge(updates){if(!live())return;for(const v of updates||[])if(run.replyId&&v.key?.id===run.replyId&&v.key?.fromMe===true&&Number.isInteger(v.update?.status)&&v.update.status>=0&&v.update.status<=5){
+  run.ack=Math.max(run.ack,v.update.status);
+  const normalize=jid=>String(jid||'').replace(/:\d+(?=@)/,'');
+  if([v.key.remoteJid,v.key.remoteJidAlt].some(jid=>jid&&[appPhone+'@s.whatsapp.net',run.replyChat].includes(normalize(jid)))&&v.update.status>=3){run.receiptAck=Math.max(run.receiptAck||0,v.update.status);run.replyDeliveredAt??=now();}
+ }}
+ function receipt(){
+  if(!run||!observationSigner)return null;if(run.receipt)return structuredClone(run.receipt);
+  if(!cross||!live()||!run.seen||!run.sent||run.error||!run.replyDeliveredAt||!(run.receiptAck>=3))return null;
+  run.receipt=observationSigner.attest({...snapshot(),challenge_seen_at:run.challengeSeenAt,reply_sent_at:run.replySentAt,reply_delivered_at:run.replyDeliveredAt,reply_ack_evidence:run.receiptAck});return structuredClone(run.receipt);
+ }
+ return {arm,snapshot,observe,acknowledge,receipt,cancel:()=>{if(run)run.expires=now();}};
 }

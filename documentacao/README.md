@@ -1,4 +1,11 @@
 
+## 04/12/2026 — Assinatura de eventos WhatsApp preparada
+
+Nova branch preparacao/recibos-peer. Contrato e signer Ed25519 da ponta independente, armazenamento exclusivo/0600 da chave, leitura autenticada de recibo/chave pública e validação com pin externo preparados. Ativação desligada por padrão; nenhum deploy, chave real, variável ou WhatsApp alterado.101 testes locais aprovados/zero falhas/skips; CI com builds e boot sintético sem rede em conferência.
+
+O recibo atesta apenas eventos próprios do peer, com release_eligible=false. Não afirma digest/deploy/ACK do aplicativo/processamento no banco e NÃO substitui a atestação completa do verificador de release; regressão confirma essa recusa. Chave pública recebida pela ponteHMAC não pode ser confiada automaticamente. Detalhes e próximo passo em [RECIBOS-PEER.md](RECIBOS-PEER.md). Após CI: composição confiável/pin/coletor e só então implantação específica de HOMOLOG/novo ensaio. Não assinar retroativamente o teste antigo nem ativar automação completa.
+
+
 ## Validação final — vínculo automático resolvido em 04/12/2026
 
 Build47346261105/job145086640874, revisão494422357250faa1f2da24bcf0452138d2d29d47, SUCCESS; verificador independente47346758390/job145088375861, revisão7fb742ab6bb48c121aa04147ebbec79b89c25a3c, SUCCESS.17 testes no builder +3 no verificador passaram, sem etapas puladas;20 testes locais também passaram. Assinatura, identidade do builder, digest, origemCI/fonte e pacote privado/sem vínculo foram verificados independentemente. Metadados reais finais: visibility=private,owner=arrobajunior,repository=null.
