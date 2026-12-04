@@ -1,3 +1,12 @@
+
+## 04/12/2026 — Provisionamento privado preparado
+
+Arroba confirmou criação do token clássico com permissões de pacotes e cadastro do secret PRIVATE_GHCR_PUBLISH_TOKEN no GitHub Actions. Valor não recebido/lido. Nova branch infra/provision-private-package prepara workflow restrito a essa branch e pacote fixo wa-arroba-homolog-private. O token somente entra na etapa de provisionamento, após testes; identidade e escopos são verificados por API, rejeitando repo/delete e outros escopos.
+
+Publicação inicial contém apenas marcador estático FROM scratch, sem fonte da aplicação, vínculo/label de repositório ou elegibilidade de produção. Metadados privados/sem vínculo são exigidos após a criação; pacote existente público/vinculado interrompe antes de escrever. API só GET; nenhuma mudança de visibilidade, exclusão, permissão ou Railway. Credencial Docker fica fora do contexto de build, em diretório temporário removido ao encerrar; subprocessos não recebem tokens no ambiente. Push incerto não é repetido.
+
+Validação local:17 testes aprovados/zero falhas/skips (8 de provisionamento incluindo CLI com Docker/API sintéticos;9 de política/verificador anteriores); YAML e diff conferidos. Execução real ainda pendente. Próximo: conferir resultado privado real, conceder acesso mínimo ao builder/verificador e então atualizar destino e validar nova imagem de HOMOLOG. O workflow de imagem anterior continua bloqueado e não aponta ao novo pacote. Nenhum deploy da aplicação ou novo teste WhatsApp nesta preparação.
+
 # Continuidade operacional — WA-Arroba
 
 Atualizado em 04/12/2026 (horários de Brasília). Leia este arquivo, README.md, HISTORICO.md e ROADMAP.md antes de alterar o projeto. O histórico tem registros anteriores; este resumo identifica o estado mais recente e as pendências.

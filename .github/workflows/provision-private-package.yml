@@ -1,0 +1,32 @@
+name: Provision isolated private HOMOLOG package
+on:
+  push:
+    branches: [infra/provision-private-package]
+    paths: ['scripts/provision-private-package*.mjs', '.github/workflows/provision-private-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: provision-isolated-private-homolog-package
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.repository == 'arrobajunior/WA-Arroba' && github.ref == 'refs/heads/infra/provision-private-package'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/provision-private-package.mjs
+            scripts/provision-private-package.test.mjs
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.21.0
+      - name: Test package provisioning scope without credentials
+        run: node --test scripts/provision-private-package.test.mjs
+      - name: Provision marker only and confirm private unlinked package
+        env:
+          PRIVATE_GHCR_PUBLISH_TOKEN: ${{ secrets.PRIVATE_GHCR_PUBLISH_TOKEN }}
+        run: node scripts/provision-private-package.mjs
