@@ -36,3 +36,8 @@ test('valid signature of peer-only events cannot replace complete WhatsApp relea
  f.opts.peerPublicKey=signer.publicInfo().public_key;f.opts.peer.read=async()=>envelope;
  await assert.rejects(f.create().check(f.request),{code:'WHATSAPP_CONTEXT_INVALID'});
 });
+test('slow final platform reads cannot renew the peer or build evidence window',async()=>{
+ const f=fixture();let at=f.opts.now(),reads=0;f.opts.now=()=>at;
+ f.opts.platform.homolog=async()=>{if(++reads>1)at+=900001;return {...f.h};};
+ await assert.rejects(f.create().check(f.request),{code:'VERIFICATION_EVIDENCE_EXPIRED'});
+});

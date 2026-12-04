@@ -1,0 +1,29 @@
+name: Independent delivery evidence readiness
+on:
+  push:
+    branches: [preparacao/atestacao-app]
+    paths: ['automation/**', 'postgres/**', 'package*.json', '.github/workflows/evidence-readiness.yml']
+permissions:
+  contents: read
+concurrency:
+  group: delivery-evidence-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  independent-composition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - name: Install locked dependencies without lifecycle scripts
+        run: |
+          git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+          npm ci --ignore-scripts
+      - name: Verify independent evidence and existing approval publication guards
+        run: |
+          node --test --test-concurrency=2 automation/*.test.mjs postgres/app-observation.test.mjs postgres/release-flow.test.mjs postgres/peer-receipt.test.mjs postgres/homolog-probe.test.mjs
