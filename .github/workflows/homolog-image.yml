@@ -1,8 +1,5 @@
 name: Private HOMOLOG image and signed provenance
 on:
-  push:
-    branches: [infra/imagem-homolog]
-    paths: ['.github/workflows/homolog-image.yml', 'scripts/homolog-image-policy.mjs', 'scripts/homolog-image-policy.test.mjs']
   workflow_dispatch:
 permissions:
   contents: read

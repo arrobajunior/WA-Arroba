@@ -1,4 +1,15 @@
 
+## 04/12/2026 — Imagem privada e assinatura verificadas independentemente
+
+Verificador47344176666/attempt2/job145080284112 SUCCESS em revisãof7ce9c5f327d7e65d4d36e923a3ee7fcf9f8f7bc. Todas as etapas passaram, inclusive criptografia com identidade/revisão/ref fixadas e política adicional de digest/fonte/metadados. PACKAGE_METADATA confirmou name=wa-arroba-homolog-private,type=container,visibility=private,owner=arrobajunior,repository=null. Digest verificado sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b; fonte5be21940f6eb833dfd02e6f4d7ad4633b607f9e0; builderb6fb95764f594ca75199d484bb6bb5b596f59917/run47343715419/attempt1. Artefato de evidências15846557618/digestsha256:27948abf33101abf17867dc8be7197d63c39fa0d5e3798b3dc917884b5c33726 (retenção7dias).
+
+Causa observada da reprovação anterior: pacote privado, mas repository=arrobajunior/WA-Arroba reapareceu durante a rodada; etapa exata que criou o vínculo não foi isolada. A UI confirmou Inherit access from source repository DESMARCADO, dono somente e Actions WA-Arroba Write. Removido apenas vínculo de origem pela UI; depois reconferidos privacidade, Actions Write, ausência de Codespaces e de vínculo. Não houve mudança de visibilidade, concessão Admin, exclusão ou alteração de imagem/sessão. O verificador foi reexecutado somente leitura, sem rebuild.
+
+Preservar builder47343715419 FAILURE e verificador47344176666/attempt1 FAILURE; attempt2 aprovado não reescreve esses resultados. Este bootstrap continua production_eligible=false e não autoriza release. Para evitar novos builds que dependam de desvinculação manual, gatilho push do builder removido novamente; permanece workflow_dispatch, sujeito às restrições do GitHub. Resolver reintrodução de vínculo antes de automatizar o builder; não relaxar a política de pacote.
+
+Regressão adicional garante que workflow independente fixa imagem/digest/run/builder/ref e só possui permissões de leitura.18 testes locais aprovados, zero falhas/skips; a nova revisão do teste ainda precisa de CI. Nenhum deploy foi feito. Railway reconsultada: produção app4963ee6a/SHA971135d, HOMOLOG appfaa8e5bb/SHA4f79ced, ambosSUCCESS nos deploys anteriores. Próximo: candidato de produção com atestação própria, recibos WhatsApp assinados, adapters/broker/aprovação autenticada/retorno; leitura privada pela Railway e implantação dessa imagem ainda NÃO configuradas.
+
+
 ## 04/12/2026 — Build privado assinado; política final interrompida
 
 Run47343715419/job145077828445 (builderb6fb95764f594ca75199d484bb6bb5b596f59917) construiu/publicou/assinou digestsha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b. Checagem final interrompeu com IMAGE_PACKAGE_MUST_BE_PRIVATE; run FAILURE preservado. O código exige privacidade, dono e ausência de vínculo; o erro sozinho ainda não identifica qual campo divergiu. Não declarar pacote público nem validação integral sem diagnóstico.
