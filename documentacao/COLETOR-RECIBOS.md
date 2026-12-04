@@ -44,4 +44,16 @@ Após ambos saudáveis e pin confirmado, executar um novo ensaio autorizado nos 
 
 ## Verificação da preparação
 
-53 testes direcionados iniciais passaram. Rodada ampla inicial: 244 aprovados, zero falhas, um ensaio TCP/Docker opcional ignorado localmente (será executado separadamente no CI). Regressões finais de auditoria/contexto e UI em DOM sintético cobrem confirmação, chave diferente/desabilitada, expiração, escopo de release e escape HTML. CI novo inclui peer e PostgreSQL com builds e teste real descartável de TLS/permissões/restauração; resultados ainda em conferência. Nenhum deploy real ou variável alterado nesta preparação.
+Revisão de código `82769f6c1223ea8045e23b5aa22b665cbd27c2d3`, [PR #6](https://github.com/arrobajunior/WA-Arroba/pull/6). Rodada ampla local final: **245 aprovados, zero falhas, um opcional ignorado** (246 casos). A verificação TCP/TLS opcional local foi executada separadamente e passou no CI.
+
+- [CI peer 47397477976](https://github.com/arrobajunior/WA-Arroba/actions/runs/47397477976), job145266754447: SUCCESS,77 testes, imagens peer/painel, autenticação privada, boot sintético isolado, chave0600 e lock de sessão. Nenhuma etapa pulada.
+- [CI PostgreSQL 47397478076](https://github.com/arrobajunior/WA-Arroba/actions/runs/47397478076), job145266753817: SUCCESS; suíte existente e PostgreSQL, builds das duas imagens, guardas de ativação e ensaio real descartável de TCP/TLS, permissões, concorrência e dump/restore passaram. O caso opcional da suíte foi repetido separadamente com sucesso.
+- UI em DOM sintético: confirmação, chave diferente/desabilitada, expiração, escopo e escape HTML passaram.
+
+## Estado operacional após CI — 04/12/2026
+
+Somente preparado, sem aplicar: patch Railway `b0b8a33b-169d-499f-b5df-0e23cf4a0ee6`, ambiente HOMOLOG `a85be781-cc85-4f7d-91f5-da9d00c7c417`. Inventário revisado: cinco campos, um único serviço `WA-Probe-Peer` (`08a24b04-6cfe-4dca-a7e7-140c64f1fca4`), sem mudança de volume, banco, rede ou outro serviço; não destrutivo. Origem `homolog/snapshot-recibos-82769f6` no SHA de código acima e `PEER_RECEIPTS_ENABLED=true` somente pendentes. Não mover essa branch de snapshot.
+
+Próxima autorização concreta: implantar exclusivamente HOMOLOG, primeiro peer; validar revisão e chave pública nos logs do deployment correto; depois configurar os três pins públicos e a branch de CI no WA-Homolog e implantar a mesma revisão testada; com serviços saudáveis, executar um novo ensaio nos números exclusivos dentro do limite de4/24h. Antes de cada aplicação conferir que não surgiram mudanças de terceiros. Nenhum token novo é necessário.
+
+Nenhum deploy, chave real ou mensagem WhatsApp foi criado por esta etapa. As variáveis ativas não foram alteradas: há somente o patch pendente acima. Produção conferida em `4963ee6a-ce0b-45e4-86be-48dff1d0a116` SUCCESS, sem mudanças pendentes e volume preservado. Recibos continuam limitados a eventos do peer; automação completa/publicador e produção permanecem bloqueados.

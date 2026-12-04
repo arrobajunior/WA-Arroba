@@ -1,3 +1,12 @@
+## 04/12/2026 — Coletor validado; implantação HOMOLOG pendente
+
+Código `82769f6c1223ea8045e23b5aa22b665cbd27c2d3`, [PR #6](https://github.com/arrobajunior/WA-Arroba/pull/6). Local:245 aprovados/zero falhas/1 opcional ignorado. CI [peer47397477976](https://github.com/arrobajunior/WA-Arroba/actions/runs/47397477976) SUCCESS (77 testes, builds e boot isolado); CI [PostgreSQL47397478076](https://github.com/arrobajunior/WA-Arroba/actions/runs/47397478076) SUCCESS (suítes, builds, TLS/permissões/concorrência/dump-restore real descartável, inclusive o caso opcional local). UI sintética aprovada.
+
+Patch Railway `b0b8a33b-169d-499f-b5df-0e23cf4a0ee6` preparado e revisado em HOMOLOG: somente WA-Probe-Peer, snapshot `homolog/snapshot-recibos-82769f6` no SHA acima e ativação de recibos pendentes. Não houve aplicação, chave real, mensagem ou alteração de variável ativa. Produção continua no deployment4963ee6a-ce0b-45e4-86be-48dff1d0a116 SUCCESS/sem patch.
+
+Próximo: confirmação específica para implantar peer em HOMOLOG, conferir chave pública pelo deployment Railway correto, fixá-la e implantar painel testado; depois um novo ensaio autorizado nos números exclusivos dentro do limite. Preservar volumes/sessões. Não habilita release/produção. Plano e identificadores em [COLETOR-RECIBOS.md](COLETOR-RECIBOS.md).
+
+
 
 ## 04/12/2026 — Coletor de recibos e painel preparados
 
