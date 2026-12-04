@@ -2,7 +2,7 @@
 
 ## Estado
 
-Preparação na branch `preparacao/atestacao-app`, derivada da PR6. Não ativada em serviço, não abre endpoint HTTP e não configura publicador.113 testes locais aprovados/zero falhas/skips; CI remoto em conferência. Não houve deploy, variável ou novo envio WhatsApp nesta etapa.
+Preparação na branch `preparacao/atestacao-app`, derivada da PR6. Não ativada em serviço, não abre endpoint HTTP e não configura publicador.113 testes locais aprovados/zero falhas/skips; CI remoto [47411447163](https://github.com/arrobajunior/WA-Arroba/actions/runs/47411447163), job145315723426 SUCCESS:113 aprovados, zero falhas/skips na revisão7e2c8321ae239b8a490d607c43b37c636acc6fd7; [PR #7](https://github.com/arrobajunior/WA-Arroba/pull/7). Não houve deploy, variável ou novo envio WhatsApp nesta etapa.
 
 ## Componentes
 
