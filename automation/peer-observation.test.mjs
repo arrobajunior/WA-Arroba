@@ -53,3 +53,42 @@ test('signing is opt-in and forbidden in same-account configuration',()=>{
  const env={RAILWAY_PROJECT_ID:OBSERVATION_CONTEXT.project,RAILWAY_ENVIRONMENT_ID:OBSERVATION_CONTEXT.environment,RAILWAY_SERVICE_ID:OBSERVATION_CONTEXT.peer_service,PEER_RUNTIME_ENABLED:'true',DATA_DIR:'/app/data',PORT:'3210',PEER_BRIDGE_SECRET:secret,PEER_TEST_PHONE:phone,WA_WEB_VERSION:'2.3000.1031640065',RAILWAY_GIT_COMMIT_SHA:revision};
  assert.equal(peerConfig(env).receiptsEnabled,false);assert.throws(()=>peerConfig({...env,PEER_RECEIPTS_ENABLED:'true'}));assert.throws(()=>peerConfig({...env,PEER_RECEIPTS_ENABLED:'yes'}));assert.equal(peerConfig({...env,PEER_APP_PHONE:appPhone,PEER_RECEIPTS_ENABLED:'true'}).receiptsEnabled,true);
 });
+test('ACK LID already identified by the fresh challenge signs the exact reply even when send returned PN',async()=>{
+ const f=fixture();f.challenge.key.remoteJid='12345@lid';f.challenge.key.senderPn=appPhone+'@s.whatsapp.net';
+ await f.receive();await f.probe.acknowledge([f.update(3,{remoteJid:'12345:4@lid'})]);
+ assert.equal(verifyPeerObservation(f.probe.receipt(),f.expect).reply_ack,3);
+});
+test('conflicting phone identity on a challenge cannot bind a trusted LID',async()=>{
+ const f=fixture();f.challenge.key.remoteJid='12345@lid';f.challenge.key.senderPn=appPhone+'@s.whatsapp.net';f.challenge.key.remoteJidAlt='15559999999@s.whatsapp.net';
+ f.socket.signalRepository={lidMapping:{getPNForLID:async()=>appPhone+'@s.whatsapp.net'}};
+ await f.receive();assert.equal(f.probe.snapshot().challenge_seen,false);assert.equal(f.probe.receipt(),null);
+});
+test('unknown ACK LID requires the existing socket identity map; wrong PN, missing chat, group and conflicting alt stay rejected',async()=>{
+ for(const result of [undefined,'15559999999@s.whatsapp.net',Error('private mapping failure')]){
+  const f=fixture();await f.receive();const socket={signalRepository:{lidMapping:{getPNForLID:async()=>{if(result instanceof Error)throw result;return result;}}}};
+  await f.probe.acknowledge([f.update(3,{remoteJid:'12345@lid'})],socket);assert.equal(f.probe.receipt(),null);
+ }
+ const f=fixture();await f.receive();let calls=0;const socket={signalRepository:{lidMapping:{getPNForLID:async jid=>{calls++;assert.equal(jid,'12345@lid');return appPhone+':9@s.whatsapp.net';}}}};
+ for(const patch of [{remoteJid:undefined},{remoteJid:'999@g.us'},{remoteJid:'15559999999@s.whatsapp.net'},{remoteJid:'12345@lid',remoteJidAlt:'15559999999@s.whatsapp.net'}]){
+  await f.probe.acknowledge([f.update(3,patch)],socket);assert.equal(f.probe.receipt(),null);
+ }
+ assert.equal(calls,0);await f.probe.acknowledge([f.update(3,{remoteJid:'12345@lid'})],socket);
+ await f.probe.acknowledge([f.update(4,{remoteJid:'12345@lid'})],socket);assert.equal(calls,1);
+ assert.equal(verifyPeerObservation(f.probe.receipt(),f.expect).reply_ack,4);
+});
+test('late identity lookup cannot attest an expired, cancelled or replaced nonce',async()=>{
+ for(const mode of ['expired','cancelled','replaced']){
+  const f=fixture();await f.receive();let resolve;const mapped=new Promise(r=>resolve=r);
+  const pending=f.probe.acknowledge([f.update(3,{remoteJid:'12345@lid'})],{signalRepository:{lidMapping:{getPNForLID:()=>mapped}}});
+  if(mode==='cancelled')f.probe.cancel();else f.advance(mode==='replaced'?120001:90001);
+  if(mode==='replaced')f.probe.arm(true);resolve(appPhone+'@s.whatsapp.net');await pending;assert.equal(f.probe.receipt(),null);
+ }
+});
+test('receipt diagnostics contain only bounded fixed states and never raw identities or errors',async()=>{
+ let time=1796400000000;const states=[],signer={};const probe=createPeerProbe({phone,appPhone,revision,now:()=>time,observationSigner:signer,onReceiptState:value=>states.push(value)}),r=probe.arm(true);
+ await probe.observe({sendMessage:async()=>({key:{id:'reply',remoteJid:appPhone+'@s.whatsapp.net'}})},{type:'notify',messages:[{key:{id:'challenge',remoteJid:appPhone+'@s.whatsapp.net',fromMe:false},message:{conversation:'WA-HOMOLOG:'+r.id}}]},true);
+ const u={key:{id:'reply',fromMe:true,remoteJid:'12345@lid'},update:{status:3}};let calls=0;const socket={signalRepository:{lidMapping:{getPNForLID:async()=>{calls++;throw Error('sensitive mapping');}}}};
+ for(let n=0;n<10;n++)await probe.acknowledge([u],socket);
+ assert.equal(calls,1);assert.deepEqual(states,[{state:'ack_lid_unresolved'}]);
+ assert.ok(!JSON.stringify(states).includes(appPhone));assert.ok(!JSON.stringify(states).includes('12345'));assert.ok(!JSON.stringify(states).includes('sensitive'));
+});

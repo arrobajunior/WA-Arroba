@@ -53,3 +53,13 @@ test('QR-paired credentials restore using Baileys me identity even without regis
 test('configured cross-account sender is validated without changing the paired peer identity',()=>{
  const config=peerConfig({...env(),PEER_APP_PHONE:'15551111111'});assert.equal(config.appPhone,'15551111111');assert.equal(config.phone,phone);assert.throws(()=>peerConfig({...env(),PEER_APP_PHONE:phone}));assert.throws(()=>peerConfig({...env(),PEER_APP_PHONE:'wrong'}));
 });
+test('controller passes its current socket identity map to the exact reply ACK verifier',async()=>{
+ const appPhone='15551111111',states=[],ev=new EventEmitter();let mapped=0;
+ const socket={ev,user:{id:phone+'@s.whatsapp.net'},end:()=>{},sendMessage:async()=>({key:{id:'reply',remoteJid:appPhone+'@s.whatsapp.net'}}),signalRepository:{lidMapping:{getPNForLID:async()=>{mapped++;return appPhone+'@s.whatsapp.net';}}}};
+ const auth={state:{creds:{}},save:async()=>{},close:async()=>{}};
+ const c=createPeerController({auth,phone,appPhone,revision,version:[2,3000,1],observationSigner:{attest:()=>({synthetic:true})},onReceiptState:v=>states.push(v),socketFactory:()=>socket,now:clock});
+ c.connect();ev.emit('connection.update',{connection:'open'});const run=c.armProbe();
+ ev.emit('messages.upsert',{type:'notify',messages:[{key:{id:'challenge',remoteJid:appPhone+'@s.whatsapp.net',fromMe:false},message:{conversation:'WA-HOMOLOG:'+run.id}}]});await new Promise(setImmediate);
+ ev.emit('messages.update',[{key:{id:'reply',remoteJid:'123@lid',fromMe:true},update:{status:3}}]);await new Promise(setImmediate);
+ assert.equal(mapped,1);assert.deepEqual(c.probeReceipt(),{synthetic:true});assert.deepEqual(states,[{state:'ack_lid_resolved'},{state:'ack_identity_verified'}]);await c.close();
+});

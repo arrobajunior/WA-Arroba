@@ -32,7 +32,7 @@ export async function runPeer(env=process.env){
  try{const signing=config.receiptsEnabled?await openPeerSigningKey(config.dataDir):null;
   const observationSigner=signing?createPeerObservationSigner({...config,privateKey:signing.privateKey}):null;
   if(observationSigner)process.stdout.write(JSON.stringify({action:'peer.signing_public_info',revision:config.revision,...observationSigner.publicInfo()})+'\n');
-  const auth=await openProbeAuth(config.dataDir);controller=createPeerController({...config,observationSigner,auth,onFatal:fatal,onState:value=>process.stdout.write(JSON.stringify({action:'peer.state_changed',time:new Date().toISOString(),...value})+'\n')});
+  const auth=await openProbeAuth(config.dataDir);controller=createPeerController({...config,observationSigner,auth,onFatal:fatal,onReceiptState:value=>process.stdout.write(JSON.stringify({action:'peer.receipt_state',...value})+'\n'),onState:value=>process.stdout.write(JSON.stringify({action:'peer.state_changed',time:new Date().toISOString(),...value})+'\n')});
   service=await createPeerServer({config,controller});startupDone();if(stopping){await service.close();return;}controller.restore();
  }catch{startupDone();await controller?.close().catch(()=>{});fatal();}
  return {close};

@@ -2,9 +2,9 @@ import {createPeerProbe} from './peer-probe.mjs';
 import makeWASocket,{Browsers} from '@whiskeysockets/baileys';
 import pino from 'pino';
 import QRCode from 'qrcode';
-export function createPeerController({auth,phone,appPhone=phone,revision,version,observationSigner=null,socketFactory=makeWASocket,qrImage=qr=>QRCode.toDataURL(qr,{width:320,margin:2}),now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onState=()=>{},onFatal=()=>{}}={}){
+export function createPeerController({auth,phone,appPhone=phone,revision,version,observationSigner=null,onReceiptState=()=>{},socketFactory=makeWASocket,qrImage=qr=>QRCode.toDataURL(qr,{width:320,margin:2}),now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout,onState=()=>{},onFatal=()=>{}}={}){
  if(!auth||!/^\d{6,20}$/.test(phone||'')||!/^[a-f0-9]{40}$/.test(revision||'')||!Array.isArray(version)||version.length!==3)throw Error('PEER_CONFIG_INVALID');
- const probe=createPeerProbe({phone,appPhone,revision,now,observationSigner});
+ const probe=createPeerProbe({phone,appPhone,revision,now,observationSigner,onReceiptState});
  let socket,phase='idle',code=0,qr=null,qrUntil=0,generation=0,qrGeneration=0,stopped=false,retries=0,restarts=0,renewing=false,timer;
  const status=()=>({mode:'pairing_only',state:phase,revision,phone_suffix:phone.slice(-4),qr_available:phase==='qr'&&qr!==null&&now()<qrUntil,code});
  const change=(next,errorCode=0)=>{phase=next;code=Number.isInteger(errorCode)&&errorCode>=0&&errorCode<=999?errorCode:0;if(next!=='qr'){qr=null;qrUntil=0;}onState({state:phase,code});};
@@ -14,7 +14,7 @@ export function createPeerController({auth,phone,appPhone=phone,revision,version
   if(socket||timer||renewing)return status();if(!automatic){retries=0;restarts=0;}const own=++generation;change('connecting');
   socket=socketFactory({auth:auth.state,version:[...version],logger:pino({level:'silent'}),browser:Browsers.ubuntu('Chrome'),markOnlineOnConnect:false,syncFullHistory:false,shouldSyncHistoryMessage:()=>false,connectTimeoutMs:30000,defaultQueryTimeoutMs:30000});const current=socket;
   current.ev.on('messages.upsert',event=>{if(!stopped&&own===generation)void probe.observe(current,event,phase==='connected');});
-  current.ev.on('messages.update',updates=>{if(!stopped&&own===generation)probe.acknowledge(updates);});
+  current.ev.on('messages.update',updates=>{if(!stopped&&own===generation)void probe.acknowledge(updates,current).catch(fatal);});
   current.ev.on('creds.update',()=>{if(!stopped&&own===generation)auth.save().catch(fatal);});
   current.ev.on('connection.update',update=>{if(stopped||own!==generation)return;
    if(update.qr){const sequence=++qrGeneration;qr=null;change('qr');qrUntil=now()+45000;void Promise.resolve(qrImage(update.qr)).then(image=>{if(!stopped&&own===generation&&sequence===qrGeneration&&phase==='qr'&&now()<qrUntil)qr=image;}).catch(fatal);}
