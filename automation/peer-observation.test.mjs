@@ -58,6 +58,10 @@ test('ACK LID already identified by the fresh challenge signs the exact reply ev
  await f.receive();await f.probe.acknowledge([f.update(3,{remoteJid:'12345:4@lid'})]);
  assert.equal(verifyPeerObservation(f.probe.receipt(),f.expect).reply_ack,3);
 });
+test('Baileys PN challenge with senderLid binds the same direct account for its later LID ACK',async()=>{
+ const f=fixture();f.challenge.key.senderLid='12345:7@lid';await f.receive();
+ await f.probe.acknowledge([f.update(3,{remoteJid:'12345@lid'})]);assert.equal(verifyPeerObservation(f.probe.receipt(),f.expect).reply_ack,3);
+});
 test('conflicting phone identity on a challenge cannot bind a trusted LID',async()=>{
  const f=fixture();f.challenge.key.remoteJid='12345@lid';f.challenge.key.senderPn=appPhone+'@s.whatsapp.net';f.challenge.key.remoteJidAlt='15559999999@s.whatsapp.net';
  f.socket.signalRepository={lidMapping:{getPNForLID:async()=>appPhone+'@s.whatsapp.net'}};

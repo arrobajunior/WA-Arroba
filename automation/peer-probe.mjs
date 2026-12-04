@@ -31,7 +31,8 @@ export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now,obse
    own.seen=true;own.challengeId=msg.key.id;own.challengeSeenAt=now();
    // This LID has already been bound to the expected account by the fresh
    // incoming challenge. A later ACK may use it instead of the send result's PN.
-   own.challengeChat=jid.endsWith('@lid')?jid:null;
+   const senderLid=normalize(msg.key?.senderLid);
+   own.challengeChat=jid.endsWith('@lid')?jid:jid===appPhone+'@s.whatsapp.net'&&senderLid.endsWith('@lid')?senderLid:null;
    try{const result=await socket.sendMessage(appPhone+'@s.whatsapp.net',{text:'WA-HOMOLOG-REPLY:'+own.id});if(run!==own)return;const id=result?.key?.id;if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,160}$/.test(id))throw Error();own.replyId=id;own.sent=true;own.replySentAt=now();const chat=String(result?.key?.remoteJid||'').replace(/:\d+(?=@)/,'');own.replyChat=chat.endsWith('@lid')?chat:appPhone+'@s.whatsapp.net';}catch{own.error='PEER_REPLY_FAILED';}return;
   }
  }
