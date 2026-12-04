@@ -1,4 +1,18 @@
 
+## Validação final dos recibos — 04/12/2026
+
+Revisão236479ed7014197caf1b8bd81c98901acdc36804, branch preparacao/recibos-peer:102 testes locais aprovados/zero falhas/skips. CI47350553305/job145101688383 SUCCESS:67 testes remotos, builds peer/painel, recusa de ativação implícita, boot sem rede/raiz somente leitura/UID1000, sessão exclusiva, chave sintética0600, metadados públicos e recibo nulo sem eventos passaram; nenhuma etapa pulada. Prova: https://github.com/arrobajunior/WA-Arroba/actions/runs/47350553305 .
+
+Código para revisão em PR5: https://github.com/arrobajunior/WA-Arroba/pull/5 . Não houve deploy, variável, chave real, mensagem ou alteração de sessão em HOMOLOG/produção. PEER_RECEIPTS_ENABLED continua não ativado nos serviços reais por esta etapa. O novo recibo só atesta eventos do peer e não habilita release. Próximo concreto: composição confiável para fixar chave/contexto e coletar o recibo no painel; depois preparar implantação específica em HOMOLOG e novo ensaio dentro do orçamento. Nenhuma necessidade de novo token do usuário nesta preparação.
+
+
+## 04/12/2026 — Assinatura de eventos WhatsApp preparada
+
+Nova branch preparacao/recibos-peer. Contrato e signer Ed25519 da ponta independente, armazenamento exclusivo/0600 da chave, leitura autenticada de recibo/chave pública e validação com pin externo preparados. Ativação desligada por padrão; nenhum deploy, chave real, variável ou WhatsApp alterado.101 testes locais aprovados/zero falhas/skips; CI com builds e boot sintético sem rede em conferência.
+
+O recibo atesta apenas eventos próprios do peer, com release_eligible=false. Não afirma digest/deploy/ACK do aplicativo/processamento no banco e NÃO substitui a atestação completa do verificador de release; regressão confirma essa recusa. Chave pública recebida pela ponteHMAC não pode ser confiada automaticamente. Detalhes e próximo passo em [RECIBOS-PEER.md](RECIBOS-PEER.md). Após CI: composição confiável/pin/coletor e só então implantação específica de HOMOLOG/novo ensaio. Não assinar retroativamente o teste antigo nem ativar automação completa.
+
+
 ## Validação final — vínculo automático resolvido em 04/12/2026
 
 Build47346261105/job145086640874, revisão494422357250faa1f2da24bcf0452138d2d29d47, SUCCESS; verificador independente47346758390/job145088375861, revisão7fb742ab6bb48c121aa04147ebbec79b89c25a3c, SUCCESS.17 testes no builder +3 no verificador passaram, sem etapas puladas;20 testes locais também passaram. Assinatura, identidade do builder, digest, origemCI/fonte e pacote privado/sem vínculo foram verificados independentemente. Metadados reais finais: visibility=private,owner=arrobajunior,repository=null.
@@ -746,3 +760,15 @@ Produção reconsultada online, sem mudanças: app4963ee6a, monitor519a07a3, DB2
 ### 04/12/2026 — Arquivo do workflow incluído no checkout do verificador
 
 A regressão adicional da revisãoa171dde falhou no CI47344718607 porque o sparse-checkout não incluía o próprio YAML lido pelo teste (ENOENT). Os dois testes de política anteriores passaram; nenhuma conferência de registro ou build novo ocorreu nesse run. Corrigido checkout para incluir explicitamente .github/workflows/verify-homolog-image.yml, mantendo permissões somente leitura, digest e identidade originais.18 testes locais aprovados; nova CI em conferência. A verificação real47344176666/attempt2 continua SUCCESS, sem apagar runs com falha.
+
+### 04/12/2026 — Regressões de prazo e conversa reforçadas
+
+Assinatura agora exige JID direto também no ACK, recusando grupo mesmo quando remoteJidAlt aponta ao telefone esperado. A janela do nonce usa uma única leitura de relógio; teste incremental confirma exatamente90s, evitando1ms excedente entre chamadas.20 testes direcionados de recibos/probe/chave/verificador passaram após o reforço (além dos101 da rodada ampla anterior). Workflow inclui mudanças de evidência/receitas entre seus gatilhos. Nova CI deve conferir a revisão final; execução anterior eventualmente cancelada não equivale a falha funcional nem a sucesso dessa revisão. Sem deploy ou assinatura real.
+
+### 04/12/2026 — Inicializador passa a opção explícita ao processo isolado
+
+CI47349704000 passou66 testes e ambos os builds, mas o ensaio Docker falhou porque PEER_RECEIPTS_ENABLED não estava na allowlist do inicializador. O runtime filho manteve assinatura desligada; o teste detectou ausência da chave sintética (ENOENT), sem envolver WhatsApp ou dados reais. Corrigida somente passagem da opção explícita; nenhuma credencial adicional entra na allowlist. O ensaio Docker deve confirmar a criação0600/publicInfo e recibo nulo sem eventos antes de considerar esta etapa aprovada. Execuções com falha preservadas.
+
+### 04/12/2026 — Identidade PN contraditória recusada
+
+Recebimento e ACK agora só usam remoteJidAlt/senderPn para resolver LID. Um JID de telefone diferente não pode ser substituído por um campo alternativo com o telefone esperado. Casos de grupo e PN contraditório foram incluídos nas regressões, preservando suporte ao LID e ao ID exato da resposta.20 testes direcionados passaram; a próxima CI deve validar a revisão final com boot corrigido. Sem deploy ou teste real.

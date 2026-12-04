@@ -1,8 +1,8 @@
 name: Private WhatsApp test peer readiness
 on:
   push:
-    branches: [preparacao/executor-ia]
-    paths: ['automation/peer*', 'automation/probe-auth*', 'postgres/control-api*', 'postgres/runtime*', 'postgres/server.mjs', 'Dockerfile.peer', 'Dockerfile.homolog', 'scripts/*probe.mjs', 'scripts/check-peer-image.mjs', 'package*.json', '.github/workflows/peer-readiness.yml']
+    branches: [preparacao/executor-ia, preparacao/recibos-peer]
+    paths: ['automation/peer*', 'automation/probe-auth*', 'automation/evidence-verifier*', 'postgres/control-api*', 'postgres/runtime*', 'postgres/server.mjs', 'Dockerfile.peer', 'Dockerfile.homolog', 'Dockerfile.postgres', 'scripts/*probe.mjs', 'scripts/check-peer-image.mjs', 'package*.json', '.github/workflows/peer-readiness.yml']
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,7 @@ jobs:
         run: |
           git config --global url."https://github.com/".insteadOf ssh://git@github.com/
           npm ci --ignore-scripts
-          node --test --test-concurrency=2 automation/peer.test.mjs automation/peer-probe.test.mjs automation/probe-auth.test.mjs postgres/homolog-probe.test.mjs postgres/control-api.test.mjs postgres/runtime.test.mjs
+          node --test --test-concurrency=2 automation/peer.test.mjs automation/peer-probe.test.mjs automation/peer-observation.test.mjs automation/peer-signing-key.test.mjs automation/evidence-verifier.test.mjs automation/probe-auth.test.mjs postgres/homolog-probe.test.mjs postgres/control-api.test.mjs postgres/runtime.test.mjs
       - name: Build reviewed peer and panel images
         run: |
           docker build -f Dockerfile.peer -t wa-peer:ci .
@@ -43,6 +43,7 @@ jobs:
             -e RAILWAY_GIT_COMMIT_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
             -e PEER_RUNTIME_ENABLED=true \
             -e PEER_BRIDGE_SECRET=1111111111111111111111111111111111111111111111111111111111111111 \
+            -e PEER_RECEIPTS_ENABLED=true -e PEER_APP_PHONE=15551111111 \
             -e PEER_TEST_PHONE=15550000000 -e WA_WEB_VERSION=2.3000.1031640065 wa-peer:ci
           # The image remains read-only: execute the reviewed script via stdin without a host mount.
           docker exec -i --user 1000 -w /app wa-peer-ci node --input-type=module < scripts/check-peer-image.mjs

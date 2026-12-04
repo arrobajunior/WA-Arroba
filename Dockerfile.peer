@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --chown=node:node automation/peer-config.mjs automation/peer-probe.mjs automation/peer-controller.mjs automation/peer-runtime.mjs automation/peer-protocol.mjs automation/probe-auth.mjs ./automation/
+COPY --chown=node:node automation/peer-observation.mjs automation/peer-signing-key.mjs ./automation/
 COPY --chown=node:node postgres/persistence-crypto.mjs ./postgres/
 COPY --chown=node:node scripts/start-probe.mjs scripts/run-probe.mjs ./scripts/
 RUN mkdir /app/data && chown node:node /app/data && chmod 700 /app/data

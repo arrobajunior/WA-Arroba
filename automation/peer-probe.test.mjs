@@ -2,6 +2,9 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {createPeerProbe} from './peer-probe.mjs';
 import {safeProbeReport} from './peer-protocol.mjs';
 const phone='15550000000',revision='a'.repeat(40);
+test('probe validity uses one clock reading even when time advances between calls',()=>{
+ let time=1796290000000;const probe=createPeerProbe({phone,revision,now:()=>time++}),run=probe.arm(true);assert.equal(run.expires_at-run.started_at,90000);safeProbeReport(run);
+});
 test('peer replies only once to a fresh armed self-chat challenge, never history or other contacts',async()=>{
  let time=1796290000000,sends=[];const c=createPeerProbe({phone,revision,now:()=>time}),socket={user:{id:phone+'@s.whatsapp.net'},sendMessage:async(jid,body)=>{sends.push({jid,body});return{key:{id:'synthetic-reply'}};}};
  assert.throws(()=>c.arm(false));const run=c.arm(true);assert.throws(()=>c.arm(true));
@@ -24,7 +27,7 @@ test('cross-account probe only accepts the configured remote sender and responds
  const phone='15550000000',appPhone='15551111111',c=createPeerProbe({phone,appPhone,revision}),run=c.arm(true),sends=[];
  const socket={user:{lid:'own@lid'},sendMessage:async(jid,body)=>{sends.push({jid,body});return{key:{id:'external-reply'}};}};
  const msg={key:{id:'external-challenge',remoteJid:appPhone+'@s.whatsapp.net',fromMe:false},message:{conversation:'WA-HOMOLOG:'+run.id}};
- await c.observe(socket,{type:'notify',messages:[{...msg,key:{...msg.key,fromMe:true}},{...msg,key:{...msg.key,remoteJid:'15552222222@s.whatsapp.net'}},{...msg,key:{...msg.key,remoteJid:'123@g.us',senderPn:appPhone+'@s.whatsapp.net'}}]},true);assert.equal(sends.length,0);
+ await c.observe(socket,{type:'notify',messages:[{...msg,key:{...msg.key,fromMe:true}},{...msg,key:{...msg.key,remoteJid:'15552222222@s.whatsapp.net'}},{...msg,key:{...msg.key,remoteJid:'15552222222@s.whatsapp.net',remoteJidAlt:appPhone+'@s.whatsapp.net'}},{...msg,key:{...msg.key,remoteJid:'15552222222@s.whatsapp.net',senderPn:appPhone+'@s.whatsapp.net'}},{...msg,key:{...msg.key,remoteJid:'123@g.us',senderPn:appPhone+'@s.whatsapp.net'}}]},true);assert.equal(sends.length,0);
  await c.observe(socket,{type:'notify',messages:[msg]},true);assert.equal(c.snapshot().mode,'cross_account');assert.equal(c.snapshot().challenge_seen,true);assert.equal(sends.length,1);assert.equal(sends[0].jid,appPhone+'@s.whatsapp.net');
 });
 test('concurrent LID resolution cannot send duplicate cross-account replies',async()=>{
