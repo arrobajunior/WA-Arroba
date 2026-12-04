@@ -1,3 +1,11 @@
+## Recibos da ponta independente — preparação validada em 04/12/2026
+
+[PR #5](https://github.com/arrobajunior/WA-Arroba/pull/5), branch `preparacao/recibos-peer`, código `236479ed7014197caf1b8bd81c98901acdc36804`: assinatura Ed25519 dos eventos próprios, armazenamento exclusivo de chave, consultas autenticadas e validação com pin externo preparados. 102 testes locais passaram. [CI 47350553305](https://github.com/arrobajunior/WA-Arroba/actions/runs/47350553305) SUCCESS: 67 testes remotos, ambos os builds e boot isolado sem rede com chave sintética 0600/API privada/sessão exclusiva passaram, sem etapas puladas.
+
+Não houve deploy, variável, chave real, sessão ou WhatsApp alterado. `PEER_RECEIPTS_ENABLED` não foi ativado nos serviços reais nesta etapa. O contrato `peer_events_only/release_eligible=false` não atesta imagem/deploy/processamento do aplicativo e não substitui evidência completa de release. O teste antigo não é assinado retroativamente.
+
+Próximo: composição confiável para fixar chave pública/contexto e coletar o recibo no painel; só então implantação específica em HOMOLOG e novo ensaio dentro do orçamento. Guia atual: [RECIBOS-PEER.md](https://github.com/arrobajunior/WA-Arroba/blob/preparacao/recibos-peer/documentacao/RECIBOS-PEER.md). A imagem privada de bootstrap anterior continua verificada; automação completa segue desligada. Registros abaixo são históricos.
+
 ## Etapa em preparação — recibos assinados da ponta WhatsApp (04/12/2026)
 
 [PR #5](https://github.com/arrobajunior/WA-Arroba/pull/5), branch `preparacao/recibos-peer`, revisão `a7d98e256567e56e3da7b95ed5c280407c90983a`: assinatura Ed25519 de eventos próprios, chave exclusiva do peer, consulta autenticada e validação por fingerprint externo preparadas. 101 testes locais passaram; [CI 47349704000](https://github.com/arrobajunior/WA-Arroba/actions/runs/47349704000) em conferência. Guia: [RECIBOS-PEER.md](https://github.com/arrobajunior/WA-Arroba/blob/preparacao/recibos-peer/documentacao/RECIBOS-PEER.md).
