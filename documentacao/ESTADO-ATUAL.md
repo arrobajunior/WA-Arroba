@@ -1,3 +1,9 @@
+## Retomada — 04/12/2026
+
+O usuário confirmou cadastro de PRIVATE_GHCR_PUBLISH_TOKEN. Pacote separado `wa-arroba-homolog-private` criado por marcador estático sem código do app; API e UI confirmaram privado e sem vínculo com repositório público. [Run 47342698839](https://github.com/arrobajunior/WA-Arroba/actions/runs/47342698839) SUCCESS, 8 testes de provisionamento no CI. Não é imagem executável ou aprovação de release.
+
+Continuidade mais recente: [infra/provision-private-package — IMAGEM-HOMOLOG.md](https://github.com/arrobajunior/WA-Arroba/blob/infra/provision-private-package/documentacao/IMAGEM-HOMOLOG.md). Seleção de WA-Arroba em Manage Actions access preparada, não enviada: concessão Read/Write do workflow somente ao pacote aguarda confirmação do usuário. Depois adaptar builder/verificador, validar nova imagem em HOMOLOG e continuar recibos/adapters/broker/aprovação/retorno. Nenhum deploy, variável Railway, sessão ou WhatsApp alterado nesta etapa. Os runs antigos de imagem continuam FAILURE; produção segue na revisão anterior.
+
 # Estado atual e retomada — 03/12/2026
 
 Este índice na branch main indica onde está o trabalho atual. Os documentos antigos nesta branch são históricos e não descrevem sozinhos a produção vigente. Não faça deploy de main por supor que ela contém as últimas correções.
