@@ -206,8 +206,17 @@ async function loadProbeResult(){
  try{const v=await api('/api/general-admin/ai/peer/probe');if(!area.isConnected)return;
  if(!v.enabled)return;const p=v.result;
  area.innerHTML='<p>Ensaio restrito aos números exclusivos de HOMOLOG. O resultado distingue sincronização da mesma conta e entrega entre contas. Nenhum ensaio libera produção sozinho.</p>'+(p?`<p><strong>${esc({running:'Ensaio em andamento',delivery_verified:'Entrega entre contas confirmada',delivery_ack_pending:'Resposta entre contas confirmada · recibos pendentes',sync_verified:'Sincronização confirmada',sync_verified_ack_pending:'Sincronização confirmada · recibo pendente',incomplete:'Ensaio incompleto'}[p.state]||p.state)}</strong></p><p>Desafio observado: ${p.challenge_seen?'sim':'não'} · Resposta no aplicativo: ${p.reply_received?'sim':'não'} · ACK do envio: ${esc(p.sender_ack)} · ACK da resposta: ${esc(p.peer_reply_ack)}</p><p>Execução: <code>${esc(p.id)}</code> · Revisão: <code>${esc(p.revision)}</code></p>${p.error?`<p class="error">${esc(p.error)}</p>`:''}`:'<p>Nenhum ensaio executado.</p>');
+ const signedArea=document.createElement('div');signedArea.setAttribute('aria-live','polite');area.append(signedArea);
+ try{const signed=await api('/api/general-admin/ai/peer/receipt');if(signedArea.isConnected)signedArea.innerHTML=renderPeerReceipt(signed);}catch{if(signedArea.isConnected)signedArea.textContent='Não foi possível conferir a assinatura do recibo.';}
  if(p?.state==='running')setTimeout(()=>{if(area.isConnected)void loadProbeResult();},2000);
  }catch{if(area.isConnected)area.textContent='Resultado do ensaio indisponível.';}
+}
+function renderPeerReceipt(value){
+ const trust=value?.trust||{},receipt=value?.receipt;
+ const verified=trust.enabled===true&&receipt?.state==='verified'&&receipt.key_id===trust.key_id&&receipt.peer_revision===trust.peer_revision&&receipt.scope==='peer_events_only'&&receipt.release_eligible===false;
+ const labels={disabled:'Verificação da assinatura ainda não habilitada',pending:'Recibo assinado pendente',verified:'Assinatura do recibo confirmada',invalid:'Assinatura não confirmada',unavailable:'Recibo assinado indisponível',expired:'Recibo assinado vencido'};
+ const label=verified?labels.verified:receipt?.state==='verified'?labels.invalid:labels[receipt?.state]||(trust.enabled?'Nenhum recibo assinado coletado':'Chave confiável ainda não fixada');
+ return `<h4>Assinatura do recibo</h4><p><span class="badge ${verified?'green':'amber'}">${esc(label)}</span></p>${trust.enabled&&trust.key_id?`<p class="field-hint">Chave confiável: <span class="code">${esc(trust.key_id)}</span></p>`:''}${receipt?.observed_at?`<p>Observado em ${historyDate(receipt.observed_at)}</p>`:''}<p class="field-hint">O recibo assinado confirma os eventos observados pela ponta independente. A imagem e o processamento pelo aplicativo são conferidos separadamente. Este recibo não libera produção.</p>`;
 }
 async function openPeerPairing(renew=false){
  await api('/api/general-admin/ai/peer/'+(renew?'renew':'connect'),{method:'POST',body:'{}'});

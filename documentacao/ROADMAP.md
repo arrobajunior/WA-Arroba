@@ -1,4 +1,11 @@
 
+## 04/12/2026 — Coletor de recibos e painel preparados
+
+Branch preparacao/coletor-recibos: leitura do recibo assinada vinculada ao ensaio, pin público exclusivo de configuração HOMOLOG, validação Ed25519/nonce/revisão/IDs/tempo, persistência privada e revalidação após reinício preparadas. Painel distingue assinatura da entrega; API somente leitura não recebe chave ou prova do navegador. Assinatura não aparece confirmada antes do commit de auditoria. Evento público do peer permite provisionar o pin via logs do deployment Railway correto, sem ler chave privada ou confiar na ponteHMAC.
+
+Guia: [COLETOR-RECIBOS.md](COLETOR-RECIBOS.md). Testes locais e UI sintética aprovados; CI novo em conferência. Nenhum deploy, variável, chave real ou envio WhatsApp alterado. Depois dos testes, preparar patch revisável exclusivamente de HOMOLOG e obter confirmação específica de implantação antes de aplicar. Produção e automação completa permanecem bloqueadas.
+
+
 ## Validação final dos recibos — 04/12/2026
 
 Revisão236479ed7014197caf1b8bd81c98901acdc36804, branch preparacao/recibos-peer:102 testes locais aprovados/zero falhas/skips. CI47350553305/job145101688383 SUCCESS:67 testes remotos, builds peer/painel, recusa de ativação implícita, boot sem rede/raiz somente leitura/UID1000, sessão exclusiva, chave sintética0600, metadados públicos e recibo nulo sem eventos passaram; nenhuma etapa pulada. Prova: https://github.com/arrobajunior/WA-Arroba/actions/runs/47350553305 .

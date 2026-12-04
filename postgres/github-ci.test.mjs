@@ -53,3 +53,8 @@ test('HTTP CI refresh requires admin session and CSRF and refuses caller-supplie
  const wrong=await createGithubCiObserver({sourceSha:sha,candidateId:id,fetcher:fixture().fetcher}).read();assert.equal(wrong.ci_passed,false);
  for(const candidateId of ['../main','',null+'x','a'.repeat(23)]){let calls=0;const report=await createGithubCiObserver({sourceSha:sha,candidateId,fetcher:()=>calls++}).read();assert.equal(report.status,'not_configured');assert.equal(calls,0);}
 });
+
+test('collector preparation CI uses only its fixed deployment branch and cannot select arbitrary branches',async()=>{
+ const sourceBranch='preparacao/coletor-recibos',f=fixture({runs:[{...run(),head_branch:sourceBranch}]}),report=await createGithubCiObserver({sourceSha:sha,sourceBranch,fetcher:f.fetcher}).read();assert.equal(report.ci_passed,true);assert.ok(f.calls[0].url.includes('branch=preparacao%2Fcoletor-recibos'));
+ for(const sourceBranch of ['main','../main','https://attacker.test']){let calls=0;const r=await createGithubCiObserver({sourceSha:sha,sourceBranch,fetcher:()=>calls++}).read();assert.equal(r.status,'not_configured');assert.equal(calls,0);}
+});

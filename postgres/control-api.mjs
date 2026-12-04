@@ -26,7 +26,7 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
     const path=(req.url||'/').split('?')[0],userMatch=path.match(/^\/api\/users\/([a-f0-9]{24})$/),instanceMatch=path.match(/^\/api\/instances\/([a-f0-9]{8})(?:\/(token|activity|credential-access|messages|qr|connect|disconnect|lifecycle))?$/),incidentMatch=path.match(/^\/api\/general-admin\/incidents\/(\d+)$/),assetMatch=path.match(/^\/brand-assets\/(positive|negative|favicon)\.png$/);
     const proposalMatch=path.match(/^\/api\/general-admin\/ai\/proposals\/([a-f0-9]{24})\/decision$/);
     const known=['/api/watchdog/settings','/api/auth/login','/api/auth/me','/api/auth/logout','/api/users','/api/instances','/api/dashboard','/api/branding','/api/general-admin/activity','/api/general-admin/incidents','/api/general-admin/guard','/api/general-admin/ai','/api/general-admin/ai/test','/api/general-admin/ai/proposals','/api/general-admin/ai/ci'].includes(path)||proposalMatch||(alerts&&['/api/general-admin','/api/general-admin/test-email'].includes(path))||userMatch||instanceMatch||incidentMatch||assetMatch;
-    const peerPath=['/api/general-admin/ai/peer','/api/general-admin/ai/peer/connect','/api/general-admin/ai/peer/qr','/api/general-admin/ai/peer/renew','/api/general-admin/ai/peer/probe'].includes(path);
+    const peerPath=['/api/general-admin/ai/peer','/api/general-admin/ai/peer/connect','/api/general-admin/ai/peer/qr','/api/general-admin/ai/peer/renew','/api/general-admin/ai/peer/probe','/api/general-admin/ai/peer/receipt'].includes(path);
     if(!known&&!INSPECTION_PATHS.includes(path)&&path!=='/api/general-admin/ai/inspections'&&!peerPath)return false;
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
     try{
@@ -63,6 +63,10 @@ export async function createPostgresControlApi({store,origin,transport,state=tra
         if(url.search)throw fail(400,'invalid_query','Use somente os comandos do painel.');
         if(path==='/api/general-admin/ai/peer'&&method==='GET'){json(res,200,peerClient?.configured?{enabled:true,...await peerClient.status()}:{enabled:false});return true;}
         if(path.endsWith('/probe')&&method==='GET'){json(res,200,{enabled:!!probe,result:probe?await probe.status():null});return true;}
+        if(path.endsWith('/receipt')){
+          if(method!=='GET')throw fail(405,'method_not_allowed','O recibo só pode ser consultado.');
+          const result=probe?await probe.status():null;json(res,200,{trust:probe?.receiptStatus?.()??{enabled:false,scope:'peer_events_only',release_eligible:false},receipt:result?.peer_receipt??null});return true;
+        }
         if(!actor.is_master)throw fail(403,'master_required','Somente o Admin Master pode parear o número de teste.');
         if(!peerClient?.configured)throw fail(503,'peer_disabled','Ponta de teste ainda não habilitada.');
         if(path.endsWith('/probe')&&method==='POST'){keys(await body(req),[]);if(!probe)throw fail(503,'probe_disabled','Ensaio ainda não habilitado.');json(res,202,await probe.start(actor,metadata.peer_ip));return true;}

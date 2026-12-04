@@ -39,7 +39,7 @@ try{
  env.PG_RUNTIME_ENABLED='true';env.PG_SCHEMA='wa_app';env.PG_RUNTIME_CONFIG_FILE=configFile;env.PG_CA_FILE=dir+'/postgres-root.crt';
  const result=await runPostgresRuntime();if(result.server?.readiness()){
   const publicHost=new URL(env.PUBLIC_URL).host;
-  for(const route of ['/api/dashboard','/api/general-admin/ai']){
+  for(const route of ['/api/dashboard','/api/general-admin/ai','/api/general-admin/ai/peer/receipt']){
    const status=await new Promise((resolve,reject)=>{const req=http.get({hostname:'127.0.0.1',port:Number(env.PORT||3210),path:route,headers:{Host:publicHost}},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));});req.setTimeout(5000,()=>req.destroy());req.on('error',reject);});
    if(status!==401){await result.stop(true);throw Error('HOMOLOG_AUTH_PROBE_FAILED');}
   }

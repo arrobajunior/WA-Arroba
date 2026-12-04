@@ -203,3 +203,12 @@ test('AI center and synthetic test require current admin session and CSRF; brows
  assert.equal((await f.request('/api/general-admin/ai/test',{method:'POST',cookie:master,body:{logs:'private',command:'deploy'}})).status,400);
  assert.equal((await f.request('/api/general-admin/ai/test',{method:'POST',cookie:master,body:{}})).status,202);
 });
+
+test('receipt status is admin read-only, session protected and cannot accept a key or evidence from the browser',async t=>{
+ let reads=0;const probe={status:async()=>{reads++;return {peer_receipt:{state:'verified',scope:'peer_events_only',release_eligible:false,key_id:'a'.repeat(64),peer_revision:'b'.repeat(40)}};},receiptStatus:()=>({enabled:true,key_id:'a'.repeat(64),peer_revision:'b'.repeat(40),scope:'peer_events_only',release_eligible:false})};
+ const app=await fixture(t,{probe}),master=await app.login(),admin=await app.account(master,'ReceiptAdmin','admin'),user=await app.account(master,'ReceiptUser');const route='/api/general-admin/ai/peer/receipt';
+ assert.equal((await app.request(route)).status,401);assert.equal((await app.request(route,{cookie:user.cookie})).status,403);
+ assert.equal((await app.request(route+'?key=forged',{cookie:master})).status,400);
+ assert.equal((await app.request(route,{method:'POST',cookie:master,body:{public_key:'forged',verified:true}})).status,405);assert.equal(reads,0);
+ const result=await app.request(route,{cookie:admin.cookie});assert.equal(result.status,200);assert.equal(result.body.receipt.state,'verified');assert.equal(result.body.trust.enabled,true);assert.equal(result.body.receipt.release_eligible,false);assert.equal(reads,1);
+});

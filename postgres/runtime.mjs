@@ -4,6 +4,7 @@ import {HOMOLOG_ENV,homologTransportPolicy,assertHomolog} from './homolog-policy
 import {INSPECTION_ORIGIN} from '../automation/inspection-protocol.mjs';
 import {readVerifiedProtocol} from './connection-guard.mjs';
 import {postgresPoolOptions} from './database.mjs';
+import {peerReceiptPin} from './peer-receipt.mjs';
 
 const invalid=()=>{throw Error('INVALID_POSTGRES_RUNTIME_CONFIG');};
 export async function postgresRuntimeConfig(env){
@@ -39,11 +40,17 @@ export async function postgresRuntimeConfig(env){
    if(!/^\d{6,20}$/.test(sender||'')||!/^\d{6,20}$/.test(receiver||'')||sender===receiver||!allowed.has(sender)||!allowed.has(receiver))invalid();
    crossProbe={instanceId:env.HOMOLOG_PROBE_INSTANCE_ID,sender,receiver};
   }
+  const receiptKeys=['HOMOLOG_PEER_PUBLIC_KEY_BASE64','HOMOLOG_PEER_KEY_ID','HOMOLOG_PEER_EXPECTED_REVISION'];let receiptPin;
+  if(receiptKeys.some(k=>env[k]!==undefined)){
+   assertHomolog(env);if(!peer||!crossProbe||!receiptKeys.every(k=>typeof env[k]==='string'&&env[k]))invalid();
+   try{const encoded=env.HOMOLOG_PEER_PUBLIC_KEY_BASE64;if(encoded.length>300||Buffer.from(encoded,'base64').toString('base64')!==encoded)invalid();receiptPin=peerReceiptPin({publicKey:Buffer.from(encoded,'base64').toString('utf8'),keyId:env.HOMOLOG_PEER_KEY_ID,peerRevision:env.HOMOLOG_PEER_EXPECTED_REVISION});}catch{invalid();}
+  }
+  if(env.HOMOLOG_CI_BRANCH!==undefined){assertHomolog(env);if(!['homolog/central-ia','preparacao/coletor-recibos'].includes(env.HOMOLOG_CI_BRANCH))invalid();}
   let ssl;if(env.PG_CA_FILE){try{ssl={ca:await readFile(env.PG_CA_FILE,'utf8')};}catch{throw Error('POSTGRES_CA_UNAVAILABLE');}if(!ssl.ca.trim())invalid();}
   // Validate before constructing the application; never log the input URL/key or filesystem errors.
   postgresPoolOptions({databaseUrl,max,ssl});
   if(!env.DATA_DIR&&!env.PERSISTENCE_KEY_BASE64)throw Error('MASTER_KEY_REQUIRED');
-  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,peerOptions:{enabled:peer,secret:peer?env.PEER_BRIDGE_SECRET:undefined,crossProbe},inspectionOptions:{enabled:inspections,secret:inspections?env.REPAIR_BRIDGE_SECRET:undefined},ciOptions:{sourceSha:env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?env.RAILWAY_GIT_COMMIT_SHA:undefined},watchdogToken:env.WA_WATCHDOG_TOKEN,aiOptions:{enabled:env.WA_AI_ENABLED==='true',apiKey:env.OPEN_AI_KEY,model:env.OPENAI_DIAGNOSTIC_MODEL},guardOptions:{enabled:guardEnabled,autoRecover:guardAuto,baselineVersion,dataDir:env.DATA_DIR},transportOptions:{...(crossProbe?{probeTarget:crossProbe}:{}),...(waVersion?{waVersion}:{}),...(env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?homologTransportPolicy(env):{})},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
+  return {host,port,options:{publicUrl:url.origin,restoreConnections:env.PG_RESTORE_CONNECTIONS==='true',perOwnerLimit,peerOptions:{enabled:peer,secret:peer?env.PEER_BRIDGE_SECRET:undefined,crossProbe,receiptPin},inspectionOptions:{enabled:inspections,secret:inspections?env.REPAIR_BRIDGE_SECRET:undefined},ciOptions:{sourceSha:env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?env.RAILWAY_GIT_COMMIT_SHA:undefined,sourceBranch:env.HOMOLOG_CI_BRANCH},watchdogToken:env.WA_WATCHDOG_TOKEN,aiOptions:{enabled:env.WA_AI_ENABLED==='true',apiKey:env.OPEN_AI_KEY,model:env.OPENAI_DIAGNOSTIC_MODEL},guardOptions:{enabled:guardEnabled,autoRecover:guardAuto,baselineVersion,dataDir:env.DATA_DIR},transportOptions:{...(crossProbe?{probeTarget:crossProbe}:{}),...(waVersion?{waVersion}:{}),...(env.RAILWAY_ENVIRONMENT_ID===HOMOLOG_ENV?homologTransportPolicy(env):{})},storeOptions:{databaseUrl,schema,max,ssl,dataDir:env.DATA_DIR,keyBase64:env.PERSISTENCE_KEY_BASE64}}};
 }
 
 // Signals are registered before async startup. A signal during startup waits for the
