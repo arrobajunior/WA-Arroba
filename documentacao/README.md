@@ -1,4 +1,13 @@
 
+## 04/12/2026 — Acesso Actions autorizado e nova imagem privada preparada
+
+Após pedido específico de Read/Write somente no pacote, Arroba autorizou «pode dar andamento». Interface GitHub confirmou WA-Arroba em Manage Actions access com papel Write, sem Admin; pacote permaneceu privado e Codespaces sem concessão. Essa confirmação resolve a pendência registrada anteriormente.
+
+Builder passa ao pacote privado preexistente wa-arroba-homolog-private, usando apenas GITHUB_TOKEN temporário; PAT de provisionamento não entra no build/verificador. Preflight e pós-build exigem dono fixo, tipo container, visibilidade private e ausência de vínculo ao repositório. Removida label org.opencontainers.image.source para preservar isolamento. Fonte HOMOLOG5be21940 e CI47169114945 continuam fixas; nenhum código de app alterado. Gatilho de build limitado à branch infra/imagem-homolog e aos arquivos da política/builder, agora após provisionamento privado confirmado; não há deploy.
+
+17 testes locais aprovados, zero falhas/skips; YAML e diff conferidos. A nova execução real de imagem/assinatura ainda está pendente; não reaproveitar digest/assinatura da imagem pública nem chamar esta preparação de release aprovado. Após o build, fixar sua identidade/digest no verificador independente somente leitura. Produção, serviços e sessões de HOMOLOG preservados.
+
+
 ## 04/12/2026 10:20 Brasília — Pacote privado criado e confirmado
 
 Run47342698839/job145074369028, revisão63bd7fd02c343de2b797798e75249c5beb4a5500, SUCCESS. Oito testes do provisionador no CI passaram; autenticação real validou identidade arrobajunior e escopos exclusivos de pacotes. API confirmou name=wa-arroba-homolog-private/type=container/visibility=private/repository_linked=false, created=true, tagbootstrap-47342698839-1 e production_eligible=false. Publicado somente marcador estático, sem código de aplicativo. Não usar esse marcador como prova de release ou imagem executável.

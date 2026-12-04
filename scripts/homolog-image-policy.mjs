@@ -1,6 +1,6 @@
 import {writeFile,readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
-export const IMAGE_POLICY=Object.freeze({repository:'arrobajunior/WA-Arroba',branch:'refs/heads/infra/imagem-homolog',source:'5be21940f6eb833dfd02e6f4d7ad4633b607f9e0',ciRun:47169114945,ciAttempt:1,ciWorkflow:'.github/workflows/postgres-rehearsal.yml',ciBlob:'5eee61befd8b80fb8ec6ccdfe0b1d216dde10ca7',workflow:'.github/workflows/homolog-image.yml',image:'ghcr.io/arrobajunior/wa-arroba-homolog-proof',package:'wa-arroba-homolog-proof',predicate:'https://github.com/arrobajunior/WA-Arroba/attestations/homolog-bootstrap/v1'});
+export const IMAGE_POLICY=Object.freeze({repository:'arrobajunior/WA-Arroba',branch:'refs/heads/infra/imagem-homolog',source:'5be21940f6eb833dfd02e6f4d7ad4633b607f9e0',ciRun:47169114945,ciAttempt:1,ciWorkflow:'.github/workflows/postgres-rehearsal.yml',ciBlob:'5eee61befd8b80fb8ec6ccdfe0b1d216dde10ca7',workflow:'.github/workflows/homolog-image.yml',image:'ghcr.io/arrobajunior/wa-arroba-homolog-private',package:'wa-arroba-homolog-private',predicate:'https://github.com/arrobajunior/WA-Arroba/attestations/homolog-bootstrap/v1'});
 const fail=code=>Object.assign(Error(code),{code});
 const sha=v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v),digest=v=>typeof v==='string'&&/^sha256:[a-f0-9]{64}$/.test(v);
 export function validateSourceCi(run,jobs,blob){
@@ -24,7 +24,7 @@ export function checkVerifiedStatements(rows,expected){
  if(!good.length)throw fail('IMAGE_ATTESTATION_NOT_VERIFIED');
  return {scope:'homolog_bootstrap',production_eligible:false,image:IMAGE_POLICY.image,artifact_digest:expected.artifact_digest,image_source_sha:expected.image_source_sha,builder_revision:expected.builder_revision,builder_run_id:expected.builder_run_id,cryptographic_verification:'gh_attestation_verify'};
 }
-export function packageIsPrivate(value){if(value?.name!==IMAGE_POLICY.package||value.package_type!=='container'||value.visibility!=='private')throw fail('IMAGE_PACKAGE_MUST_BE_PRIVATE');return true;}
+export function packageIsPrivate(value){if(value?.name!==IMAGE_POLICY.package||value.package_type!=='container'||value.visibility!=='private'||value.owner?.login!=='arrobajunior'||value.repository!=null)throw fail('IMAGE_PACKAGE_MUST_BE_PRIVATE');return true;}
 export function imageApi({token,fetcher=fetch}={}){
  return async function get(path,{optional=false}={}){
   const p=IMAGE_POLICY,allowed=new Set(['/repos/'+p.repository+'/actions/runs/'+p.ciRun,'/repos/'+p.repository+'/actions/runs/'+p.ciRun+'/jobs?filter=latest&per_page=100','/repos/'+p.repository+'/contents/'+p.ciWorkflow+'?ref='+p.source,'/users/arrobajunior/packages/container/'+p.package]);

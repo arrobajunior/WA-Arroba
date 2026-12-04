@@ -651,3 +651,11 @@ Run47342698839/job145074369028, revisão63bd7fd02c343de2b797798e75249c5beb4a5500
 Interface GitHub de settings confirmou pacote privado e apenas o proprietário em Manage access, sem repositório em Manage Actions access. Seleção WA-Arroba preparada no diálogo Add Repository, mas NÃO enviada. Concessão ao workflow é mudança de acesso e aguarda confirmação do usuário para permitir Read/Write apenas nesse pacote, sem Admin, sem acesso Codespaces, sem herança pública e sem credencial Railway. URL: https://github.com/users/arrobajunior/packages/container/wa-arroba-homolog-private/settings .
 
 Próximo: após autorização, aplicar acesso Actions do WA-Arroba com papel Write, conferir privacidade, adaptar builder/verificador ao destino privado e executar nova imagem/atestação de HOMOLOG. A etapa atual não altera workflow de imagem legado, não implanta app, não toca banco/volume/sessões nem envia WhatsApp.
+
+## 04/12/2026 — Acesso Actions autorizado e nova imagem privada preparada
+
+Após pedido específico de Read/Write somente no pacote, Arroba autorizou «pode dar andamento». Interface GitHub confirmou WA-Arroba em Manage Actions access com papel Write, sem Admin; pacote permaneceu privado e Codespaces sem concessão. Essa confirmação resolve a pendência registrada anteriormente.
+
+Builder passa ao pacote privado preexistente wa-arroba-homolog-private, usando apenas GITHUB_TOKEN temporário; PAT de provisionamento não entra no build/verificador. Preflight e pós-build exigem dono fixo, tipo container, visibilidade private e ausência de vínculo ao repositório. Removida label org.opencontainers.image.source para preservar isolamento. Fonte HOMOLOG5be21940 e CI47169114945 continuam fixas; nenhum código de app alterado. Gatilho de build limitado à branch infra/imagem-homolog e aos arquivos da política/builder, agora após provisionamento privado confirmado; não há deploy.
+
+17 testes locais aprovados, zero falhas/skips; YAML e diff conferidos. A nova execução real de imagem/assinatura ainda está pendente; não reaproveitar digest/assinatura da imagem pública nem chamar esta preparação de release aprovado. Após o build, fixar sua identidade/digest no verificador independente somente leitura. Produção, serviços e sessões de HOMOLOG preservados.

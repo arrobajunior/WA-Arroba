@@ -1,5 +1,8 @@
 name: Private HOMOLOG image and signed provenance
 on:
+  push:
+    branches: [infra/imagem-homolog]
+    paths: ['.github/workflows/homolog-image.yml', 'scripts/homolog-image-policy.mjs', 'scripts/homolog-image-policy.test.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -58,9 +61,8 @@ jobs:
           platforms: linux/amd64
           push: true
           provenance: false
-          tags: ghcr.io/arrobajunior/wa-arroba-homolog-proof:source-5be21940-${{ github.run_id }}-${{ github.run_attempt }}
+          tags: ghcr.io/arrobajunior/wa-arroba-homolog-private:source-5be21940-${{ github.run_id }}-${{ github.run_attempt }}
           labels: |
-            org.opencontainers.image.source=https://github.com/arrobajunior/WA-Arroba
             org.opencontainers.image.revision=5be21940f6eb833dfd02e6f4d7ad4633b607f9e0
             app.wa-arroba.scope=homolog-bootstrap-only
       - name: Bind digest to reviewed source and build identity
@@ -71,7 +73,7 @@ jobs:
         id: attest
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
-          subject-name: ghcr.io/arrobajunior/wa-arroba-homolog-proof
+          subject-name: ghcr.io/arrobajunior/wa-arroba-homolog-private
           subject-digest: ${{ steps.build.outputs.digest }}
           predicate-type: https://github.com/arrobajunior/WA-Arroba/attestations/homolog-bootstrap/v1
           predicate-path: ${{ runner.temp }}/homolog-image-evidence/predicate.json
@@ -82,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          gh attestation verify "oci://ghcr.io/arrobajunior/wa-arroba-homolog-proof@$IMAGE_DIGEST" \
+          gh attestation verify "oci://ghcr.io/arrobajunior/wa-arroba-homolog-private@$IMAGE_DIGEST" \
             --repo arrobajunior/WA-Arroba \
             --signer-workflow arrobajunior/WA-Arroba/.github/workflows/homolog-image.yml \
             --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" \
