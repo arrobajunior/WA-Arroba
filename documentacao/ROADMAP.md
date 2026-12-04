@@ -1,3 +1,13 @@
+## Retomada conferida — 04/12/2026
+
+A sequência de trabalho é **preparação → HOMOLOG → aprovação Master da imagem exata → produção**. Esta revisão é documental: não aplica deploy, variáveis ou mudanças em sessões. Consulte [RETOMADA-2026-12-04.md](RETOMADA-2026-12-04.md) para a comparação entre GitHub, Railway e pendências.
+
+- O segundo número já foi pareado. O ensaio entre contas `b37cdb074918ef3275fbd586` terminou `delivery_verified`, com ACK nas duas direções em 03/12. Não repetir o pareamento ou o teste por causa de notas históricas abaixo.
+- Railway reconsultada em 04/12: app HOMOLOG `faa8e5bb` / SHA `4f79ced421408e4005839122de6ea162093b28f5`; peer `6ef09313` / SHA `edf8d78dfeb269ef791b531be8b7c03322318b79`; app produção `4963ee6a` / SHA `971135dff273060dbaab8124231a782b25a50c44`; todos com status de deploy SUCCESS. Isso não é um novo ensaio funcional de WhatsApp.
+- Build e assinatura da imagem de bootstrap ocorreram, mas os runs `47173905664` e `47174649714` falharam. A verificação independente passou na assinatura e falhou na política de privacidade do pacote. Não apresentar essas execuções como aprovação integral.
+- Bloqueio atual: pacote privado separado, sem herança pública; o secret `PRIVATE_GHCR_PUBLISH_TOKEN` ainda depende de confirmação do usuário. Ele não está ligado ao workflow atual. Não enviar valores ao chat.
+- Depois: acesso mínimo ao pacote, nova imagem e verificação independente em HOMOLOG; recibos WhatsApp assinados; adapters do verificador; broker separado; aprovação Master autenticada; retorno monitorado e ensaio completo. A automação completa continua pendente.
+
 # Roadmap e ponto de retomada
 
 ## Implementado

@@ -627,3 +627,11 @@ Correção: builder deixa de rodar automaticamente em push; gate agora rejeita t
 Próximo bloqueio concreto: provisionar pacote separado privado sem herdar o repositório público. Para isso, cadastrar no GitHub Actions um secret PRIVATE_GHCR_PUBLISH_TOKEN com PAT classic específico de write:packages (sem repo/delete:packages). Não enviar a chave ao chat; não reaproveitar a chave OpenAI ou copiar segredos do WA-Reparo. Esse secret é requisito de uma etapa de provisionamento futura, ainda NÃO conectada ao workflow atual. Depois de confirmar privacidade e conceder leitura mínima ao builder/verificador/Railway, atualizar o destino fixo e validar nova imagem/assinatura independentemente. Não relaxar o gate privado para aceitar o pacote público nem transformar a prova de bootstrap em aprovação de release.
 
 Produção reconsultada online, sem mudanças: app4963ee6a, monitor519a07a3, DB254e77ad. A automação completa continua desligada e depende ainda de recibos WhatsApp assinados, adapters/broker e aprovação Master autenticada. Referência de trabalho desta etapa: branch infra/imagem-homolog, documentacao/IMAGEM-HOMOLOG.md.
+
+## 04/12/2026 — Retomada conferida sem deploy
+
+GitHub e Railway consultados em modo de leitura. HOMOLOG app faa8e5bb/SHA4f79ced e peer6ef09313/SHAedf8d78 continuam SUCCESS; produção app4963ee6a/SHA971135d continua SUCCESS. WA-Reparo live/e697e942 SUCCESS, sem staged; valores de variáveis não lidos. Status de deploy não substitui prova do digest nem novo teste funcional.
+
+Corrigido resumo inicial obsoleto de CONTINUIDADE: o segundo número já foi pareado e o ensaio entre contas já passou em03/12. Relatório RETOMADA-2026-12-04.md consolida branches versus deploys, fontes, bloqueio de pacote público e próxima etapa em HOMOLOG. Os dois runs de imagem continuam FAILURE; assinatura independente aprovada não elimina reprovação de privacidade.
+
+Validação local na base e335feb:7 casos da política de imagem e63 testes de automação/release-flow aprovados; zero falhas/skips. Não houve novo build, workflow executado, mensagem WhatsApp, pareamento ou deploy. Secret PRIVATE_GHCR_PUBLISH_TOKEN depende de confirmação do usuário e ainda não é usado no workflow. Próximo: preparar provisionamento privado, validar imagem em HOMOLOG e depois compor recibos/adapters/broker/aprovação/retorno. Produção preservada.

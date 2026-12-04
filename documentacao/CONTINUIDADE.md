@@ -1,18 +1,20 @@
 # Continuidade operacional — WA-Arroba
 
-Atualizado em 03/12/2026 (horários de Brasília). Leia este arquivo, README.md, HISTORICO.md e ROADMAP.md antes de alterar o projeto. O histórico tem registros anteriores; este resumo identifica o estado mais recente e as pendências.
+Atualizado em 04/12/2026 (horários de Brasília). Leia este arquivo, README.md, HISTORICO.md e ROADMAP.md antes de alterar o projeto. O histórico tem registros anteriores; este resumo identifica o estado mais recente e as pendências.
 
-## Ponto de retomada mais recente
+## Retomada conferida — 04/12/2026
 
-Núcleo doverificadorindependente e modo cross_account preparados;77testes locais passaram. Nova instânciaee1a4603 criada para segundo númeroexclusivo final7700, ainda NÃOpareada. Preservar6abb881f/peerfinal9612. Próximo:CI→pareamento7700→validarPNreal→fontes+variáveisHOMOLOG atômicas→ensaioexterno. Verificador nãoestáemserviço; publicadorlegadogit_commit NÃOdeveserativado. Produçãointacta. Ver último registro.
+A sequência de trabalho é **preparação → HOMOLOG → aprovação Master da imagem exata → produção**. Esta revisão é documental: não aplica deploy, variáveis ou mudanças em sessões. Consulte [RETOMADA-2026-12-04.md](RETOMADA-2026-12-04.md) para a comparação entre GitHub, Railway e pendências.
 
-## Última validação comprovada do painel HOMOLOG
+- O segundo número já foi pareado. O ensaio entre contas `b37cdb074918ef3275fbd586` terminou `delivery_verified`, com ACK nas duas direções em 03/12. Não repetir o pareamento ou o teste por causa de notas históricas abaixo.
+- Railway reconsultada em 04/12: app HOMOLOG `faa8e5bb` / SHA `4f79ced421408e4005839122de6ea162093b28f5`; peer `6ef09313` / SHA `edf8d78dfeb269ef791b531be8b7c03322318b79`; app produção `4963ee6a` / SHA `971135dff273060dbaab8124231a782b25a50c44`; todos com status de deploy SUCCESS. Isso não é um novo ensaio funcional de WhatsApp.
+- Build e assinatura da imagem de bootstrap ocorreram, mas os runs `47173905664` e `47174649714` falharam. A verificação independente passou na assinatura e falhou na política de privacidade do pacote. Não apresentar essas execuções como aprovação integral.
+- Bloqueio atual: pacote privado separado, sem herança pública; o secret `PRIVATE_GHCR_PUBLISH_TOKEN` ainda depende de confirmação do usuário. Ele não está ligado ao workflow atual. Não enviar valores ao chat.
+- Depois: acesso mínimo ao pacote, nova imagem e verificação independente em HOMOLOG; recibos WhatsApp assinados; adapters do verificador; broker separado; aprovação Master autenticada; retorno monitorado e ensaio completo. A automação completa continua pendente.
 
-- HOMOLOG na revisão `1c90f0067840b895489401332e4f6d84f4886755`, deploy `5b33f20f-6c86-46f8-95c8-b75964749c4b` SUCCESS.
-- CI `46888382116` SUCCESS e painel mostrou **CI aprovado** em02/12 às10:13 Brasília. Todas as seis etapas exigidas passaram, incluindo imagens e PostgreSQL real descartável com TLS/permissões/restauração.
-- Testes:64legados +149PG +1ensaioTCP/TLS real aprovados; zero falhas. O único teste PG ignorado na suíte sintética foi executado com sucesso no ensaio real separado.
-- Sessão exclusiva continua conectada; produção permanece na versão anterior. Publicação automática continua bloqueada.
-- Próximo trabalho: executor isolado da IA e evidências reais por revisão de WhatsApp, seguidos do verificador/broker independentes. O CI observável e a estrutura de planos já estão prontos.
+## Registros anteriores
+
+As seções a seguir preservam evidências e pendências de cada etapa. Para o ponto atual, prevalece o resumo de 04/12 acima e o relatório vinculado.
 
 ## Objetivo em andamento
 
