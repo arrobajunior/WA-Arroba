@@ -1,6 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';
 import {IMAGE_POLICY as p,imageApi,packageIsPrivate,bootstrapPredicate,checkVerifiedStatements} from './homolog-image-policy.mjs';
-export const FIXED_IMAGE=Object.freeze({digest:'sha256:7695445e23bb1a4da6446e4f66f0c35e93839ef71c57cbce4805747c898a92cf',builderSha:'41f88e1e4a22bb86ee45b0005242a79fd85d1d40',builderRun:47173905664,builderAttempt:1});
+export const FIXED_IMAGE=Object.freeze({digest:'sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b',builderSha:'b6fb95764f594ca75199d484bb6bb5b596f59917',builderRun:47343715419,builderAttempt:1});
 const fail=code=>Object.assign(Error(code),{code});
 const canonical=v=>JSON.stringify(v,(_,a)=>a&&typeof a==='object'&&!Array.isArray(a)?Object.fromEntries(Object.keys(a).sort().map(k=>[k,a[k]])):a);
 export function fixedPredicate(value,{now=Date.now}={}){
@@ -8,7 +8,7 @@ export function fixedPredicate(value,{now=Date.now}={}){
  const expected=bootstrapPredicate({imageDigest:FIXED_IMAGE.digest,workflowSha:FIXED_IMAGE.builderSha,buildRun:FIXED_IMAGE.builderRun,buildAttempt:FIXED_IMAGE.builderAttempt,now:()=>at});
  if(canonical(value)!==canonical(expected))throw fail('IMAGE_FIXED_PREDICATE_CHANGED');return expected;
 }
-export function packageMetadata(value){return {name:typeof value?.name==='string'?value.name.slice(0,120):null,type:value?.package_type??null,visibility:value?.visibility??null};}
+export function packageMetadata(value){return {name:typeof value?.name==='string'?value.name.slice(0,120):null,type:value?.package_type??null,visibility:value?.visibility??null,owner:value?.owner?.login??null,repository:value?.repository?.full_name??null};}
 async function main(){
  if(process.env.GITHUB_REPOSITORY!==p.repository||process.env.GITHUB_REF!==p.branch)throw fail('IMAGE_VERIFY_CONTEXT_INVALID');
  const dir=process.env.RUNNER_TEMP+'/independent-image-evidence',api=imageApi({token:process.env.GH_TOKEN});

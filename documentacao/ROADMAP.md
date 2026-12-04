@@ -1,4 +1,11 @@
 
+## 04/12/2026 — Build privado assinado; política final interrompida
+
+Run47343715419/job145077828445 (builderb6fb95764f594ca75199d484bb6bb5b596f59917) construiu/publicou/assinou digestsha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b. Checagem final interrompeu com IMAGE_PACKAGE_MUST_BE_PRIVATE; run FAILURE preservado. O código exige privacidade, dono e ausência de vínculo; o erro sozinho ainda não identifica qual campo divergiu. Não declarar pacote público nem validação integral sem diagnóstico.
+
+Verificação independente preparada para esse digest/run/builder exatos, sem rebuild e apenas permissões read de Actions/packages/attestations. Diagnóstico limitado a nome/tipo/visibilidade/dono/repositório; não recebe PAT nem imprime credenciais.17 testes locais aprovados; execução remota dessa conferência pendente. Sem deploy.
+
+
 ## 04/12/2026 — Acesso Actions autorizado e nova imagem privada preparada
 
 Após pedido específico de Read/Write somente no pacote, Arroba autorizou «pode dar andamento». Interface GitHub confirmou WA-Arroba em Manage Actions access com papel Write, sem Admin; pacote permaneceu privado e Codespaces sem concessão. Essa confirmação resolve a pendência registrada anteriormente.

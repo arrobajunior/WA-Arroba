@@ -659,3 +659,9 @@ Após pedido específico de Read/Write somente no pacote, Arroba autorizou «pod
 Builder passa ao pacote privado preexistente wa-arroba-homolog-private, usando apenas GITHUB_TOKEN temporário; PAT de provisionamento não entra no build/verificador. Preflight e pós-build exigem dono fixo, tipo container, visibilidade private e ausência de vínculo ao repositório. Removida label org.opencontainers.image.source para preservar isolamento. Fonte HOMOLOG5be21940 e CI47169114945 continuam fixas; nenhum código de app alterado. Gatilho de build limitado à branch infra/imagem-homolog e aos arquivos da política/builder, agora após provisionamento privado confirmado; não há deploy.
 
 17 testes locais aprovados, zero falhas/skips; YAML e diff conferidos. A nova execução real de imagem/assinatura ainda está pendente; não reaproveitar digest/assinatura da imagem pública nem chamar esta preparação de release aprovado. Após o build, fixar sua identidade/digest no verificador independente somente leitura. Produção, serviços e sessões de HOMOLOG preservados.
+
+## 04/12/2026 — Build privado assinado; política final interrompida
+
+Run47343715419/job145077828445 (builderb6fb95764f594ca75199d484bb6bb5b596f59917) construiu/publicou/assinou digestsha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b. Checagem final interrompeu com IMAGE_PACKAGE_MUST_BE_PRIVATE; run FAILURE preservado. O código exige privacidade, dono e ausência de vínculo; o erro sozinho ainda não identifica qual campo divergiu. Não declarar pacote público nem validação integral sem diagnóstico.
+
+Verificação independente preparada para esse digest/run/builder exatos, sem rebuild e apenas permissões read de Actions/packages/attestations. Diagnóstico limitado a nome/tipo/visibilidade/dono/repositório; não recebe PAT nem imprime credenciais.17 testes locais aprovados; execução remota dessa conferência pendente. Sem deploy.
