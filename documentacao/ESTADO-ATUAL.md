@@ -1,3 +1,11 @@
+## Última validação — 04/12/2026
+
+Arroba autorizou acesso Actions Write do WA-Arroba somente ao pacote privado, sem Admin. Imagem `ghcr.io/arrobajunior/wa-arroba-homolog-private@sha256:3323f50df19d0ca6ac2ed6f6559faa2b979831c746481c40d64d73fe93f35b2b` construída e assinada; [verificador independente 47344176666, tentativa 2](https://github.com/arrobajunior/WA-Arroba/actions/runs/47344176666/attempts/2) SUCCESS confirmou assinatura/origem/digest/pacote privado sem vínculo. Não é imagem elegível para produção; `production_eligible=false`.
+
+O pacote reapareceu vinculado ao repositório durante a rodada, embora continuasse privado e com herança desmarcada. Vínculo removido pela UI; acesso Actions Write preservado. Builder 47343715419 FAILURE e tentativa 1 do verificador FAILURE permanecem no histórico. Novos builds automáticos bloqueados enquanto a criação desse vínculo não for resolvida. Não relaxar a política nem chamar o fluxo inteiro de automatizado.
+
+Continuidade: [infra/imagem-homolog — IMAGEM-HOMOLOG.md](https://github.com/arrobajunior/WA-Arroba/blob/infra/imagem-homolog/documentacao/IMAGEM-HOMOLOG.md). 18 testes locais passaram, incluindo fixação da identidade do verificador; CI da revisão adicional em conferência. Nenhum deploy, variável Railway, sessão ou WhatsApp alterado. Próximo: candidato sobre produção, assinaturas WhatsApp, adapters/broker/aprovação/retorno; acesso de leitura Railway ainda não configurado.
+
 ## Retomada — 04/12/2026
 
 O usuário confirmou cadastro de PRIVATE_GHCR_PUBLISH_TOKEN. Pacote separado `wa-arroba-homolog-private` criado por marcador estático sem código do app; API e UI confirmaram privado e sem vínculo com repositório público. [Run 47342698839](https://github.com/arrobajunior/WA-Arroba/actions/runs/47342698839) SUCCESS, 8 testes de provisionamento no CI. Não é imagem executável ou aprovação de release.
