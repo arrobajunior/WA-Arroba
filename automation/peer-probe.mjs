@@ -18,7 +18,7 @@ export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now,obse
    const normalize=value=>String(value||'').replace(/:\d+(?=@)/,'');
    const jid=normalize(msg.key?.remoteJid),alt=normalize(msg.key?.remoteJidAlt),self=phone+'@s.whatsapp.net';
    let expectedChat=jid===self||alt===self||(socket.user?.lid&&jid===normalize(socket.user.lid));
-   if(cross){const expected=appPhone+'@s.whatsapp.net';expectedChat=jid===expected||alt===expected||(normalize(msg.key?.senderPn)===expected&&/@(s\.whatsapp\.net|lid)$/.test(jid));if(!expectedChat&&jid.endsWith('@lid'))try{expectedChat=normalize(await socket.signalRepository?.lidMapping?.getPNForLID?.(jid))===expected;}catch{}}
+   if(cross){const expected=appPhone+'@s.whatsapp.net';expectedChat=jid===expected||(jid.endsWith('@lid')&&(alt===expected||normalize(msg.key?.senderPn)===expected));if(!expectedChat&&jid.endsWith('@lid'))try{expectedChat=normalize(await socket.signalRepository?.lidMapping?.getPNForLID?.(jid))===expected;}catch{}}
    if(expectedChat)bump('self');
    let content=msg.message;for(let depth=0;depth<3;depth++){const inner=content?.ephemeralMessage?.message||content?.viewOnceMessage?.message||content?.deviceSentMessage?.message;if(!inner)break;content=inner;}
    if(!content)bump('unreadable');const text=content?.conversation??content?.extendedTextMessage?.text;if(text==='WA-HOMOLOG:'+own.id)bump('exact');
@@ -35,7 +35,8 @@ export function createPeerProbe({phone,appPhone=phone,revision,now=Date.now,obse
  function acknowledge(updates){if(!live())return;for(const v of updates||[])if(run.replyId&&v.key?.id===run.replyId&&v.key?.fromMe===true&&Number.isInteger(v.update?.status)&&v.update.status>=0&&v.update.status<=5){
   run.ack=Math.max(run.ack,v.update.status);
   const normalize=jid=>String(jid||'').replace(/:\d+(?=@)/,'');
-  if(/@(s\.whatsapp\.net|lid)$/.test(normalize(v.key.remoteJid))&&[v.key.remoteJid,v.key.remoteJidAlt].some(jid=>jid&&[appPhone+'@s.whatsapp.net',run.replyChat].includes(normalize(jid)))&&v.update.status>=3){run.receiptAck=Math.max(run.receiptAck||0,v.update.status);run.replyDeliveredAt??=now();}
+  const jid=normalize(v.key.remoteJid),expected=appPhone+'@s.whatsapp.net',matches=jid===expected||(jid.endsWith('@lid')&&(jid===run.replyChat||normalize(v.key.remoteJidAlt)===expected));
+  if(matches&&v.update.status>=3){run.receiptAck=Math.max(run.receiptAck||0,v.update.status);run.replyDeliveredAt??=now();}
  }}
  function receipt(){
   if(!run||!observationSigner)return null;if(run.receipt)return structuredClone(run.receipt);

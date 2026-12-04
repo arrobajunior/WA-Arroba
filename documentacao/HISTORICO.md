@@ -721,3 +721,7 @@ Assinatura agora exige JID direto também no ACK, recusando grupo mesmo quando r
 ### 04/12/2026 — Inicializador passa a opção explícita ao processo isolado
 
 CI47349704000 passou66 testes e ambos os builds, mas o ensaio Docker falhou porque PEER_RECEIPTS_ENABLED não estava na allowlist do inicializador. O runtime filho manteve assinatura desligada; o teste detectou ausência da chave sintética (ENOENT), sem envolver WhatsApp ou dados reais. Corrigida somente passagem da opção explícita; nenhuma credencial adicional entra na allowlist. O ensaio Docker deve confirmar a criação0600/publicInfo e recibo nulo sem eventos antes de considerar esta etapa aprovada. Execuções com falha preservadas.
+
+### 04/12/2026 — Identidade PN contraditória recusada
+
+Recebimento e ACK agora só usam remoteJidAlt/senderPn para resolver LID. Um JID de telefone diferente não pode ser substituído por um campo alternativo com o telefone esperado. Casos de grupo e PN contraditório foram incluídos nas regressões, preservando suporte ao LID e ao ID exato da resposta.20 testes direcionados passaram; a próxima CI deve validar a revisão final com boot corrigido. Sem deploy ou teste real.

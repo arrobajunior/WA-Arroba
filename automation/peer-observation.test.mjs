@@ -22,7 +22,7 @@ test('peer-owned receipt signs direct observations with a pinned Ed25519 key and
 });
 test('unrelated ACKs, missing or wrong conversation, own-message spoof and pending delivery cannot produce signatures',async()=>{
  const f=fixture();await f.receive();
- for(const u of [f.update(2),f.update(3,{id:'other'}),f.update(3,{fromMe:false}),f.update(3,{remoteJid:'999@g.us'}),f.update(3,{remoteJid:'999@g.us',remoteJidAlt:appPhone+'@s.whatsapp.net'}),f.update(3,{remoteJid:'15559999999@s.whatsapp.net'}),f.update(3,{remoteJid:undefined})]){f.probe.acknowledge([u]);assert.equal(f.probe.receipt(),null);}
+ for(const u of [f.update(2),f.update(3,{id:'other'}),f.update(3,{fromMe:false}),f.update(3,{remoteJid:'999@g.us'}),f.update(3,{remoteJid:'999@g.us',remoteJidAlt:appPhone+'@s.whatsapp.net'}),f.update(3,{remoteJid:'15559999999@s.whatsapp.net'}),f.update(3,{remoteJid:'15559999999@s.whatsapp.net',remoteJidAlt:appPhone+'@s.whatsapp.net'}),f.update(3,{remoteJid:undefined})]){f.probe.acknowledge([u]);assert.equal(f.probe.receipt(),null);}
  f.probe.acknowledge([f.update(3,{remoteJid:appPhone+':4@s.whatsapp.net'})]);assert.ok(f.probe.receipt());
 });
 test('forged envelope, wrong key or pin, changed challenge/revision/time and added release assertions fail verification',async()=>{
