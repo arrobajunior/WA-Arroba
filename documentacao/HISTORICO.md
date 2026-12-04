@@ -1,3 +1,11 @@
+## 04/12/2026 — Composição independente de recibo, banco e imagem preparada
+
+Branch `preparacao/atestacao-app`: leitor do ensaio no banco em transação read-only, composição Ed25519+registros persistidos+implantação OCI por digest e integração opcional/exclusiva ao verificador existente implementados. Rechecagem de identidade, nonce, mensagens, revisão, auditoria completa, janela de90s, prazo de15min e plataforma imutável entre leituras; leitura lenta não renova prova. Recibo parcial da ponta continua sem autoridade para release.
+
+113 testes locais aprovados/zero falhas/skips, incluindo leitor em PostgreSQL embarcado, integração de evidências e regressões de aprovação/publicação. CI remoto [47411447163](https://github.com/arrobajunior/WA-Arroba/actions/runs/47411447163), job145315723426 SUCCESS:113 aprovados, zero falhas/skips na revisão7e2c8321ae239b8a490d607c43b37c636acc6fd7; [PR #7](https://github.com/arrobajunior/WA-Arroba/pull/7). Sem deploy, variável, mensagem nova ou mudança em produção/HOMOLOG. Railway conferida: app permanece71b7c753-a881-4e85-8881-61de76c1b603 SUCCESS por origem GitHub, sem patch; esse build não é aceito como imagem OCI imutável.
+
+Detalhes: [COMPOSICAO-EVIDENCIAS.md](COMPOSICAO-EVIDENCIAS.md). Próximo concreto: preparar proveniência de imagem de release e adaptador de plataforma por digest; depois composição isolada com leitura restrita de banco/plataforma em HOMOLOG. Bootstrap continua production_eligible=false; não ativar publicador ou promover o recibo real antigo.
+
 ## 04/12/2026 — HOMOLOG: entrega e recibo assinado confirmados
 
 Segundo ensaio real `f047864f7c01b3c7ee785e47`, observado no painel às16:03:31 (America/Sao_Paulo): desafio observado, resposta no aplicativo, ACK do envio `device` e ACK da resposta3. Resultado: **entrega entre contas confirmada e assinatura Ed25519 do recibo confirmada**, novamente conferidas após recarregar a página. O resultado verde aguarda o commit de auditoria no coletor. Não foi executado reinício adicional para ensaiar persistência do recibo assinado em produção; o reinício continua coberto por testes sintéticos. O primeiro resultado de entrega foi recuperado do banco após a implantação de ajuste do pin.
