@@ -39,7 +39,15 @@ async function main(){
  const p=IMAGE_POLICY,command=process.argv[2],directory=process.env.RUNNER_TEMP+'/homolog-image-evidence';
  if(process.env.GITHUB_REPOSITORY!==p.repository||process.env.GITHUB_REF!==p.branch||!sha(process.env.GITHUB_SHA))throw fail('IMAGE_WORKFLOW_CONTEXT_INVALID');
  const api=imageApi({token:process.env.GH_TOKEN});
- if(command==='preflight'){
+ if(command==='publish-token'){
+  const {packageApi,validateIdentity}=await import('./provision-private-package.mjs');
+  const publisher=packageApi({token:process.env.PRIVATE_GHCR_PUBLISH_TOKEN});
+  const identity=await publisher('/user');validateIdentity(identity.data,identity.scopes);
+  await writeFile(directory+'/publisher-policy.json',JSON.stringify({owner:'arrobajunior',credential:'classic_packages_only',repository_scopes:false,delete_scope:false},null,2)+'\n',{flag:'wx',mode:0o600});
+ }else if(command==='package-state'){
+  const pkg=await api('/users/arrobajunior/packages/container/'+p.package);packageIsPrivate(pkg);
+  await writeFile(directory+'/package-after-push.json',JSON.stringify({name:pkg.name,visibility:pkg.visibility,owner:pkg.owner.login,repository:null},null,2)+'\n',{flag:'wx',mode:0o600});
+ }else if(command==='preflight'){
   const [run,jobs,blob,pkg]=await Promise.all([api('/repos/'+p.repository+'/actions/runs/'+p.ciRun),api('/repos/'+p.repository+'/actions/runs/'+p.ciRun+'/jobs?filter=latest&per_page=100'),api('/repos/'+p.repository+'/contents/'+p.ciWorkflow+'?ref='+p.source),api('/users/arrobajunior/packages/container/'+p.package,{optional:true})]);
   const proof=validateSourceCi(run,jobs,blob);packageIsPrivate(pkg);await writeFile(directory+'/source-ci.json',JSON.stringify(proof,null,2)+'\n',{flag:'wx',mode:0o600});
  }else if(command==='predicate'){

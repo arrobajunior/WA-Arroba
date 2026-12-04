@@ -1,5 +1,8 @@
 name: Private HOMOLOG image and signed provenance
 on:
+  push:
+    branches: [infra/imagem-homolog]
+    paths: ['.github/workflows/homolog-image.yml', 'scripts/homolog-image-policy.mjs', 'scripts/homolog-image-policy.test.mjs', 'scripts/private-image-workflow.test.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +17,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-      packages: write
+      packages: read
       attestations: write
       id-token: write
     steps:
@@ -26,29 +29,37 @@ jobs:
           sparse-checkout: |
             scripts/homolog-image-policy.mjs
             scripts/homolog-image-policy.test.mjs
+            scripts/provision-private-package.mjs
+            scripts/provision-private-package.test.mjs
+            scripts/private-image-workflow.test.mjs
+            .github/workflows/homolog-image.yml
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24.21.0
       - name: Test fixed build and verification policy
-        run: node --test builder/scripts/homolog-image-policy.test.mjs
+        run: node --test builder/scripts/homolog-image-policy.test.mjs builder/scripts/provision-private-package.test.mjs builder/scripts/private-image-workflow.test.mjs
       - name: Validate successful source CI and private package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/homolog-image-evidence"
           node builder/scripts/homolog-image-policy.mjs preflight
+      - name: Validate package-only publication credential without exposing it
+        env:
+          PRIVATE_GHCR_PUBLISH_TOKEN: ${{ secrets.PRIVATE_GHCR_PUBLISH_TOKEN }}
+        run: node builder/scripts/homolog-image-policy.mjs publish-token
       - name: Check out reviewed HOMOLOG source only
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: 5be21940f6eb833dfd02e6f4d7ad4633b607f9e0
           persist-credentials: false
           path: application
-      - name: Login with temporary workflow credential
+      - name: Login with package-only credential to avoid automatic repository linkage
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
+          username: arrobajunior
+          password: ${{ secrets.PRIVATE_GHCR_PUBLISH_TOKEN }}
       - name: Build and push private HOMOLOG image
         id: build
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
@@ -62,6 +73,10 @@ jobs:
           labels: |
             org.opencontainers.image.revision=5be21940f6eb833dfd02e6f4d7ad4633b607f9e0
             app.wa-arroba.scope=homolog-bootstrap-only
+      - name: Confirm private unlinked package immediately after image publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node builder/scripts/homolog-image-policy.mjs package-state
       - name: Bind digest to reviewed source and build identity
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
